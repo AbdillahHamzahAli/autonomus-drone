@@ -1,101 +1,363 @@
-# autonomus-drone
+<a id="readme-top"></a>
 
-Simulasi drone balap yang terbang otomatis melewati gate, memakai satu kamera depan.
+<!-- PROJECT SHIELDS -->
+[![Contributors][contributors-shield]][contributors-url]
+[![Forks][forks-shield]][forks-url]
+[![Stargazers][stars-shield]][stars-url]
+[![Issues][issues-shield]][issues-url]
+[![MIT License][license-shield]][license-url]
 
-ROS 2 Jazzy · Gazebo Harmonic · PX4 v1.18.0 SITL (x500) · YOLO-pose. Semuanya di dalam container.
 
-## Cara kerja
 
+<!-- PROJECT LOGO -->
+<br />
+<div align="center">
+  <a href="https://github.com/AbdillahHamzahAli/autonomus-drone">
+    <img src="images/logo.png" alt="Logo: a quadcopter flying through an orange gate" width="80" height="80">
+  </a>
+
+<h3 align="center">Autonomus Drone</h3>
+
+  <p align="center">
+    A simulated racing drone that finds and flies through gates on its own, using one front camera.
+    <br />
+    <a href="#usage"><strong>Explore the docs »</strong></a>
+    <br />
+    <br />
+    <a href="#about-the-project">View Demo</a>
+    &middot;
+    <a href="https://github.com/AbdillahHamzahAli/autonomus-drone/issues/new?labels=bug&template=bug-report---.md">Report Bug</a>
+    &middot;
+    <a href="https://github.com/AbdillahHamzahAli/autonomus-drone/issues/new?labels=enhancement&template=feature-request---.md">Request Feature</a>
+  </p>
+</div>
+
+
+
+<!-- TABLE OF CONTENTS -->
+<details>
+  <summary>Table of Contents</summary>
+  <ol>
+    <li>
+      <a href="#about-the-project">About The Project</a>
+      <ul>
+        <li><a href="#how-it-works">How It Works</a></li>
+        <li><a href="#results">Results</a></li>
+        <li><a href="#built-with">Built With</a></li>
+      </ul>
+    </li>
+    <li>
+      <a href="#getting-started">Getting Started</a>
+      <ul>
+        <li><a href="#prerequisites">Prerequisites</a></li>
+        <li><a href="#installation">Installation</a></li>
+      </ul>
+    </li>
+    <li>
+      <a href="#usage">Usage</a>
+      <ul>
+        <li><a href="#automated-trials">Automated Trials</a></li>
+        <li><a href="#custom-tracks">Custom Tracks</a></li>
+        <li><a href="#retraining-the-detector">Retraining the Detector</a></li>
+        <li><a href="#project-structure">Project Structure</a></li>
+        <li><a href="#technical-notes">Technical Notes</a></li>
+      </ul>
+    </li>
+    <li><a href="#roadmap">Roadmap</a></li>
+    <li><a href="#contributing">Contributing</a></li>
+    <li><a href="#license">License</a></li>
+    <li><a href="#contact">Contact</a></li>
+    <li><a href="#acknowledgments">Acknowledgments</a></li>
+  </ol>
+</details>
+
+
+
+<!-- ABOUT THE PROJECT -->
+## About The Project
+
+![Left: the drone flying the oval track. Right: its camera with the detected gate corners][demo]
+
+_A camera-only flight at `speed:=4.0`. Left: observer view, with the flown path drawn on top.
+Right: the drone's camera with the gate corners found by YOLO._
+
+The drone is **not told where the gates are**. It only knows how many gates a lap has and how large the
+opening is (1.5 m). It takes off, finds the gates with its camera, builds a map of them while flying, and plans a
+smooth path through each one.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+
+
+### How It Works
+
+```mermaid
+flowchart LR
+    G[Gazebo] -- camera --> D["gate_detector<br/>YOLO-pose: 4 corners → 3D pose"]
+    D --> M["gate_mapper<br/>merges observations into a map"]
+    M --> R["racer<br/>minimum-jerk path, offboard setpoints"]
+    R --> P[PX4 SITL]
+    P -- motors --> G
+    G -- true position --> F["referee<br/>scores the race"]
 ```
-kamera Gazebo -> gate_detector (YOLO-pose: 4 sudut gate -> posisi 3D)
-              -> gate_mapper   (gabungkan banyak pengamatan jadi peta gate)
-              -> racer         (lintasan minimum-jerk, setpoint offboard) -> PX4 -> Gazebo
-                 referee       (menilai dari posisi asli drone di Gazebo)
-```
 
-- Drone **tidak diberi posisi gate**. Yang diketahui hanya jumlah gate per lap dan ukuran lubangnya (1,5 m).
-- Lap pertama: gate terdekat di depan. Lap berikutnya: urutan yang sama seperti lap pertama.
-- Posisi drone sendiri berasal dari EKF PX4 (GPS + IMU simulasi).
+- **First lap:** the drone flies to the nearest gate ahead. **Later laps** repeat the order of the first.
+- **Own position** comes from the PX4 estimator (simulated GPS and IMU).
+- **The referee** uses the true position from Gazebo and shares nothing with the flight system.
 
-## Pemakaian
+### Results
 
-```bash
-./dronectl rebuild            # sekali: membuat image (PX4 dikompilasi)
-./dronectl build              # sekali, dan setiap menambah file di ws/src
+Camera-only flights, scored by the referee (22 December 2026):
 
-./dronectl sim                # terminal 1: Gazebo + PX4
-./dronectl race               # terminal 2: mulai lomba dengan kamera
-./dronectl view               # opsional: kamera drone + hasil deteksi
-```
-
-Setelah lomba selesai, matikan `sim` dengan Ctrl+C dan jalankan lagi supaya drone kembali ke garis start.
-
-| Argumen `race` | Default | Arti |
-|---|---|---|
-| `vision:=false` | `true` | posisi gate dari file, tanpa kamera (untuk mencari masalah) |
-| `speed:=4.0` | `3.0` | kecepatan jelajah, m/s |
-| `max_accel:=6.0` | `5.0` | batas percepatan lintasan, m/s² |
-| `laps:=2` | `1` | jumlah lap |
-
-`./dronectl trial speed:=4.0` menjalankan satu lomba penuh tanpa jendela lalu mencetak nilainya.
-Batas waktunya 90 detik; ubah dengan `TRIAL_TIMEOUT=150 ./dronectl trial laps:=3`.
-
-Arti nilai wasit: `offset` = jarak dari tengah gate (kanan, atas); `sisa ruang` = jarak ujung baling-baling
-ke bingkai. Sisa ruang negatif berarti drone kemungkinan menyenggol bingkai.
-
-## Hasil uji
-
-Hanya dengan kamera, dinilai wasit dari posisi asli drone (22 Desember 2026):
-
-| Lintasan | `speed` | `max_accel` | Uji | Gate lolos | Sisa ruang minimal |
+| Track | `speed` (m/s) | `max_accel` (m/s²) | Runs | Gates passed | Smallest clearance |
 |---|---|---|---|---|---|
-| oval | 3 | 5 | 1 | 6/6 | 0,24 m |
-| oval, 2 lap | 4 | 5 | 1 | 12/12 | 0,19 m |
-| oval | 5 | 6 | 1 | 6/6 | 0,12 m |
-| oval | 7 | 8 | 1 | 6/6 | **-0,07 m** (kemungkinan menyenggol) |
-| slalom | 3 | 5 | 1 | 7/7 | 0,30 m |
-| slalom | 4 | 5 | 3 | 21/21 | 0,18 m |
-| slalom | 5 | 6 | 1 | 7/7 | 0,19 m |
-| slalom | 7 | 8 | 1 | 7/7 | 0,12 m |
+| oval | 3 | 5 | 1 | 6/6 | 0.24 m |
+| oval, 2 laps | 4 | 5 | 1 | 12/12 | 0.19 m |
+| oval | 5 | 6 | 1 | 6/6 | 0.12 m |
+| oval | 7 | 8 | 1 | 6/6 | **-0.07 m** |
+| slalom | 3 | 5 | 1 | 7/7 | 0.30 m |
+| slalom | 4 | 5 | 3 | 21/21 | 0.18 m |
+| slalom | 5 | 6 | 1 | 7/7 | 0.19 m |
+| slalom | 7 | 8 | 1 | 7/7 | 0.12 m |
 
-Model YOLO: mAP50 sudut 0,974 pada 240 gambar dari world yang tidak ikut dilatih; 11-13 ms per gambar di RTX 3050.
+Clearance is the estimated gap between the propeller tips and the gate frame. A negative value means the drone
+probably touched it, so 5 m/s is the recommended limit.
 
-## Belum ada
+The detector reaches a corner mAP50 of 0.974 on 240 images from worlds it was not trained on, and takes 11-13 ms per
+image on an RTX 3050 Laptop GPU.
 
-- Menghindari obstacle selain gate (tiang, dinding). Jalur antar gate dianggap kosong.
-- Terbang tanpa GPS.
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-## Mengubah lintasan
 
-Ada dua lintasan: `oval` (default) dan `slalom` (lebih sulit). Edit file di `ws/src/drone_racing/config/`, atau buat `track_<nama>.yaml` lalu jalankan
-`./dronectl build` dan tambahkan `track:=<nama>` pada `sim` **dan** `race`. World Gazebo dibuat otomatis dari file itu.
-Jarak antar gate minimal 3 m, dan gate berikutnya harus kelihatan setelah melewati gate sebelumnya.
 
-## Melatih ulang YOLO
+### Built With
 
-```bash
-./dronectl dataset            # gambar + label otomatis dari world acak -> data/gates
-./dronectl train              # -> models/gate_pose.pt
+* [![ROS 2][ROS2-shield]][ROS2-url]
+* [![Gazebo][Gazebo-shield]][Gazebo-url]
+* [![PX4][PX4-shield]][PX4-url]
+* [![Ultralytics YOLO][YOLO-shield]][YOLO-url]
+* [![PyTorch][PyTorch-shield]][PyTorch-url]
+* [![OpenCV][OpenCV-shield]][OpenCV-url]
+* [![Python][Python-shield]][Python-url]
+* [![Docker][Docker-shield]][Docker-url]
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+
+
+<!-- GETTING STARTED -->
+## Getting Started
+
+Everything runs inside one Docker container, so ROS 2, Gazebo, and PX4 do not need to be installed on your machine.
+
+### Prerequisites
+
+* Linux with an X11 or XWayland desktop
+* An NVIDIA GPU with its driver (tested on an RTX 3050 Laptop, 4 GB)
+* About 20 GB of free disk space for the image
+* Docker with Compose, the NVIDIA Container Toolkit, and `xhost`. On Arch Linux:
+  ```sh
+  sudo pacman -S docker docker-compose nvidia-container-toolkit xorg-xhost
+  sudo nvidia-ctk runtime configure --runtime=docker
+  sudo systemctl enable --now docker
+  sudo systemctl restart docker
+  ```
+
+### Installation
+
+1. Clone the repo
+   ```sh
+   git clone https://github.com/AbdillahHamzahAli/autonomus-drone.git
+   cd autonomus-drone
+   ```
+2. Build the image. This compiles PX4 and only needs to be done once.
+   ```sh
+   ./dronectl rebuild
+   ```
+3. Build the ROS 2 workspace
+   ```sh
+   ./dronectl build
+   ```
+4. Check the installation
+   ```sh
+   ./dronectl test
+   ```
+
+The trained detector is included in `models/gate_pose.pt`, so no training is needed.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+
+
+<!-- USAGE EXAMPLES -->
+## Usage
+
+```sh
+./dronectl sim      # terminal 1: Gazebo + PX4, wait for "Ready for takeoff"
+./dronectl race     # terminal 2: start the race
+./dronectl view     # optional: camera image with detections
 ```
 
-Perlu dilakukan ulang jika bentuk, warna, atau ukuran gate berubah.
+To race again, stop `sim` with Ctrl+C and start it again, so the drone returns to the start.
 
-## Isi folder
+| `race` argument | Default | Meaning |
+|---|---|---|
+| `speed:=4.0` | `3.0` | cruise speed, m/s |
+| `max_accel:=6.0` | `5.0` | acceleration limit of the path, m/s² |
+| `laps:=2` | `1` | number of laps |
+| `track:=slalom` | `oval` | track; pass the same value to `sim` |
+| `vision:=false` | `true` | read gate positions from the track file, for debugging |
 
-| Path | Isi |
+Run `./dronectl help` for all commands. The command-line output is in Indonesian.
+
+### Automated Trials
+
+Fly one full race without a window and print the referee's result:
+
+```sh
+./dronectl trial track:=slalom speed:=4.0
+TRIAL_TIMEOUT=150 ./dronectl trial laps:=3
+```
+
+### Custom Tracks
+
+Add `ws/src/drone_racing/config/track_<name>.yaml`, run `./dronectl build`, then pass `track:=<name>` to both `sim`
+and `race`. The Gazebo world is generated from that file. Keep gates at least 3 m apart, and make sure the next gate is
+visible after passing the previous one.
+
+### Retraining the Detector
+
+Retrain when the shape, color, or size of the gates changes. Labels are computed from the known gate positions, so
+nothing is labeled by hand.
+
+```sh
+./dronectl dataset  # random worlds → data/gates
+./dronectl train    # → models/gate_pose.pt
+```
+
+### Project Structure
+
+| Path | Contents |
 |---|---|
-| `dronectl` | launcher |
-| `docker/` | image dan environment container |
-| `sim/models/x500_racer` | drone x500 + kamera FPV |
-| `ws/src/drone_racing` | semua node ROS 2, config, launch, test |
-| `training/train.py` | pelatihan YOLO |
-| `models/gate_pose.pt` | bobot hasil latihan |
+| `dronectl` | launcher for every command |
+| `docker/` | image and container environment |
+| `sim/models/x500_racer` | PX4 x500 with a front camera |
+| `ws/src/drone_racing` | ROS 2 nodes, configuration, launch files, tests |
+| `training/train.py` | YOLO training |
+| `models/gate_pose.pt` | trained detector |
 
-## Catatan
+### Technical Notes
 
-- Koordinat di semua kode: ENU. NED milik PX4 hanya muncul di `geometry.py` dan saat kirim/terima pesan PX4.
-- `config/camera.yaml` harus sama dengan `sim/models/x500_racer/model.sdf`; ada test yang memeriksanya.
-- World ada di Jakarta karena deklinasi magnetnya hampir nol. Di lokasi bawaan PX4 (Zurich), arah hadap
-  PX4 meleset 6 derajat dari Gazebo.
-- Versi PX4 dan branch `px4_msgs` di `docker/Dockerfile` harus sepasang.
-- Ultralytics YOLO berlisensi AGPL-3.0. Perhatikan jika proyek ini nanti dipublikasikan atau dijual.
+- All code uses ENU coordinates. PX4's NED frame only appears when messages are exchanged with PX4.
+- `config/camera.yaml` must match `sim/models/x500_racer/model.sdf`. A test checks this.
+- The PX4 version and the `px4_msgs` branch in `docker/Dockerfile` must match.
+- The world is placed in Jakarta because magnetic declination there is close to zero. At PX4's default location
+  (Zurich), the PX4 heading was 6° off from Gazebo.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+
+
+<!-- ROADMAP -->
+## Roadmap
+
+- [x] Offboard flight through known gates
+- [x] Gate detection with YOLO-pose and an automatically labeled dataset
+- [x] Camera-only racing over several laps
+- [ ] Obstacles between gates, avoided with a depth camera (the path between gates is currently assumed to be clear)
+- [ ] Comparison with GateNet
+- [ ] Flight without GPS
+
+See the [open issues](https://github.com/AbdillahHamzahAli/autonomus-drone/issues) for proposed features and known issues.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+
+
+<!-- CONTRIBUTING -->
+## Contributing
+
+Contributions are **greatly appreciated**. If you have a suggestion, fork the repo and create a pull request, or open an
+issue with the tag "enhancement".
+
+1. Fork the Project
+2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
+3. Run the tests (`./dronectl test`) and at least one race (`./dronectl trial`)
+4. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
+5. Push to the Branch (`git push origin feature/AmazingFeature`)
+6. Open a Pull Request
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+### Top contributors:
+
+<a href="https://github.com/AbdillahHamzahAli/autonomus-drone/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=AbdillahHamzahAli/autonomus-drone" alt="contrib.rocks image" />
+</a>
+
+
+
+<!-- LICENSE -->
+## License
+
+The code in this repository is distributed under the MIT License. See [`LICENSE`](LICENSE) for more information.
+
+Gate detection depends on [Ultralytics YOLO](https://github.com/ultralytics/ultralytics), which is licensed under
+AGPL-3.0. Ultralytics applies the same license to models trained with it, which includes `models/gate_pose.pt`. Check
+their terms before using this project in closed-source or commercial work.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+
+
+<!-- CONTACT -->
+## Contact
+
+Hamzah Ali Abdillah - [@AbdillahHamzahAli](https://github.com/AbdillahHamzahAli)
+
+Project Link: [https://github.com/AbdillahHamzahAli/autonomus-drone](https://github.com/AbdillahHamzahAli/autonomus-drone)
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+
+
+<!-- ACKNOWLEDGMENTS -->
+## Acknowledgments
+
+* [PX4-gazebo-models](https://github.com/PX4/PX4-gazebo-models), the source of the x500 model
+* [Micro XRCE-DDS Agent](https://github.com/eProsima/Micro-XRCE-DDS-Agent), the bridge between PX4 and ROS 2
+* [Autonomous Drone Racing: A Survey](https://arxiv.org/abs/2301.01755)
+* [Best-README-Template](https://github.com/othneildrew/Best-README-Template)
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+
+
+<!-- MARKDOWN LINKS & IMAGES -->
+[contributors-shield]: https://img.shields.io/github/contributors/AbdillahHamzahAli/autonomus-drone.svg?style=for-the-badge
+[contributors-url]: https://github.com/AbdillahHamzahAli/autonomus-drone/graphs/contributors
+[forks-shield]: https://img.shields.io/github/forks/AbdillahHamzahAli/autonomus-drone.svg?style=for-the-badge
+[forks-url]: https://github.com/AbdillahHamzahAli/autonomus-drone/network/members
+[stars-shield]: https://img.shields.io/github/stars/AbdillahHamzahAli/autonomus-drone.svg?style=for-the-badge
+[stars-url]: https://github.com/AbdillahHamzahAli/autonomus-drone/stargazers
+[issues-shield]: https://img.shields.io/github/issues/AbdillahHamzahAli/autonomus-drone.svg?style=for-the-badge
+[issues-url]: https://github.com/AbdillahHamzahAli/autonomus-drone/issues
+[license-shield]: https://img.shields.io/github/license/AbdillahHamzahAli/autonomus-drone.svg?style=for-the-badge
+[license-url]: https://github.com/AbdillahHamzahAli/autonomus-drone/blob/main/LICENSE
+[demo]: images/demo.gif
+[ROS2-shield]: https://img.shields.io/badge/ROS_2_Jazzy-22314E?style=for-the-badge&logo=ros&logoColor=white
+[ROS2-url]: https://docs.ros.org/en/jazzy/
+[Gazebo-shield]: https://img.shields.io/badge/Gazebo_Harmonic-F58113?style=for-the-badge&logo=gazebo&logoColor=white
+[Gazebo-url]: https://gazebosim.org/
+[PX4-shield]: https://img.shields.io/badge/PX4_v1.18-0A1E3C?style=for-the-badge
+[PX4-url]: https://px4.io/
+[YOLO-shield]: https://img.shields.io/badge/YOLO26--pose-111F68?style=for-the-badge&logo=ultralytics&logoColor=white
+[YOLO-url]: https://docs.ultralytics.com/
+[PyTorch-shield]: https://img.shields.io/badge/PyTorch-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white
+[PyTorch-url]: https://pytorch.org/
+[OpenCV-shield]: https://img.shields.io/badge/OpenCV-5C3EE8?style=for-the-badge&logo=opencv&logoColor=white
+[OpenCV-url]: https://opencv.org/
+[Python-shield]: https://img.shields.io/badge/Python_3.12-3776AB?style=for-the-badge&logo=python&logoColor=white
+[Python-url]: https://www.python.org/
+[Docker-shield]: https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white
+[Docker-url]: https://www.docker.com/
