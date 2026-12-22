@@ -91,19 +91,13 @@ smooth path through each one.
 
 ### How It Works
 
-```mermaid
-flowchart LR
-    G[Gazebo] -- camera --> D["gate_detector<br/>YOLO-pose: 4 corners → 3D pose"]
-    D --> M["gate_mapper<br/>merges observations into a map"]
-    M --> R["racer<br/>minimum-jerk path, offboard setpoints"]
-    R --> P[PX4 SITL]
-    P -- motors --> G
-    G -- true position --> F["referee<br/>scores the race"]
-```
+![Data flow: Gazebo sends camera images to gate_detector, gate_mapper builds the gate map, racer sends setpoints to PX4, and PX4 drives the motors in Gazebo. The referee scores the race from the true pose.][how-it-works]
+
+_Editable source: [`images/how-it-works.excalidraw`](images/how-it-works.excalidraw), open it at [excalidraw.com](https://excalidraw.com)._
 
 - **First lap:** the drone flies to the nearest gate ahead. **Later laps** repeat the order of the first.
 - **Own position** comes from the PX4 estimator (simulated GPS and IMU).
-- **The referee** uses the true position from Gazebo and shares nothing with the flight system.
+- **The referee** uses the true position from Gazebo, which the flight system never sees.
 
 ### Results
 
@@ -345,6 +339,7 @@ Project Link: [https://github.com/AbdillahHamzahAli/autonomus-drone](https://git
 [license-shield]: https://img.shields.io/github/license/AbdillahHamzahAli/autonomus-drone.svg?style=for-the-badge
 [license-url]: https://github.com/AbdillahHamzahAli/autonomus-drone/blob/main/LICENSE
 [demo]: images/demo.gif
+[how-it-works]: images/how-it-works.png
 [ROS2-shield]: https://img.shields.io/badge/ROS_2_Jazzy-22314E?style=for-the-badge&logo=ros&logoColor=white
 [ROS2-url]: https://docs.ros.org/en/jazzy/
 [Gazebo-shield]: https://img.shields.io/badge/Gazebo_Harmonic-F58113?style=for-the-badge&logo=gazebo&logoColor=white
