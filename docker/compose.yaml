@@ -1,0 +1,33 @@
+name: autonomus-drone
+
+services:
+  drone:
+    build:
+      context: .
+      args:
+        JOBS: ${BUILD_JOBS:-4}
+    image: autonomus-drone:jazzy-px4
+    user: "${ROS_UID:?Pakai ./dronectl}:${ROS_GID:?Pakai ./dronectl}"
+    network_mode: host
+    ipc: host
+    init: true
+    devices:
+      - "${ROS_DRI_CARD:?Pakai ./dronectl}"
+      - "${ROS_DRI_RENDER:?Pakai ./dronectl}"
+    group_add:
+      - "${ROS_VIDEO_GID:-44}"
+      - "${ROS_RENDER_GID:-109}"
+    environment:
+      HOME: /home/ros
+      DISPLAY: ${DISPLAY:-}
+      QT_QPA_PLATFORM: xcb
+      LIBGL_ALWAYS_SOFTWARE: ${LIBGL_ALWAYS_SOFTWARE:-0}
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-43}
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:ro
+      - ..:/project
+      - ./.container-home:/home/ros
+      - ./scripts:/drone-config:ro
+    working_dir: /project/ws
+    entrypoint: ["/bin/bash", "/drone-config/entrypoint.sh"]
+    command: ["sleep", "infinity"]

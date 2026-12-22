@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Launcher container autonomus-drone (ROS 2 Jazzy + Gazebo Harmonic + PX4 + YOLO)
+set -euo pipefail
+
+ROOT="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+export ROS_UID="$(id -u)" ROS_GID="$(id -g)"
+export ROS_VIDEO_GID="$(getent group video | cut -d: -f3)"
+export ROS_RENDER_GID="$(getent group render | cut -d: -f3)"
+export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-43}"
+compose=(docker compose -f "$ROOT/docker/compose.yaml")
+
+export ROS_DRI_CARD=/dev/null ROS_DRI_RENDER=/dev/dri
+for node in /sys/class/drm/renderD*; do
+  [[ -e $node && "$(cat "$node/device/vendor")" != 0x10de ]] || continue
+  ROS_DRI_RENDER="/dev/dri/${node##*/}"
+  card="$(ls "$node/device/drm" | grep -m1 '^card' || true)"
+  [[ -n $card ]] && ROS_DRI_CARD="/dev/dri/$card"
+  break
+done
+
+# YOLO butuh CUDA, jadi NVIDIA adalah default di proyek ini
+case "${ROS_GPU:-nvidia}" in
+  amd|mesa) export LIBGL_ALWAYS_SOFTWARE=0 ;;
+  software) export LIBGL_ALWAYS_SOFTWARE=1 ;;
+  nvidia) compose+=(-f "$ROOT/docker/compose.nvidia.yaml") ;;
+  *) echo "ROS_GPU tidak dikenal: $ROS_GPU (nvidia|amd|software)" >&2; exit 1 ;;
+esac
+
+usage() {
+  cat <<'TXT'
+Pemakaian: ./dronectl [perintah]
+  build                 Kompilasi workspace (jalankan sekali, dan setelah menambah file)
+  test                  Jalankan unit test
+  sim [arg]             Terminal 1: Gazebo + PX4         (headless:=true, track:=oval)
+  race [arg]            Terminal 2: mulai lomba          (vision:=false, speed:=3.0, laps:=1)
+  trial [arg]           Satu lomba otomatis tanpa jendela, cetak hasilnya (argumen sama dengan race)
+  dataset [arg]         Buat dataset gate dari Gazebo
+  train [arg]           Latih YOLO-pose dengan dataset itu
+  view                  Lihat kamera drone + hasil deteksi
+  shell                 Terminal di dalam container
+  start | stop | status | rebuild
+  <perintah> ...        Perintah lain di container, mis. ./dronectl ros2 topic list
+TXT
+}
+
+start() {
+  mkdir -p "$ROOT/docker/.container-home"
+  if [[ -n "${DISPLAY:-}" ]] && command -v xhost >/dev/null; then
+    xhost +si:localuser:"$(id -un)" >/dev/null
+  fi
+  "${compose[@]}" up -d --no-build 2>&1 | grep -viE 'running|started|created|creating|starting' || true
+}
+
+run() {
+  local flags=()
+  if [[ ! -t 0 || ! -t 1 ]]; then flags=(-T); fi
+  "${compose[@]}" exec "${flags[@]}" ${TRIAL_TIMEOUT:+-e TRIAL_TIMEOUT} ${TRIAL_LOGGER:+-e TRIAL_LOGGER} drone bash /drone-config/entrypoint.sh "$@"
+}
+
+cmd="${1:-help}"
+if [[ $# -gt 0 ]]; then shift; fi
+case "$cmd" in
+  help|-h|--help) usage ;;
+  start) start ;;
+  stop) "${compose[@]}" down ;;
+  status) "${compose[@]}" ps ;;
+  rebuild) "${compose[@]}" build "$@"; start ;;
+  shell) start; run bash --rcfile /drone-config/bashrc -i ;;
+  build) start; run colcon build --symlink-install "$@" ;;
+  test) start; run python3 -m pytest -q src/drone_racing/test "$@" ;;
+  sim) start; run ros2 launch drone_racing sim.launch.py "$@" ;;
+  race) start; run ros2 launch drone_racing race.launch.py "$@" ;;
+  trial) start; run bash /project/scripts/trial.sh "$@" ;;
+  dataset) start; run ros2 run drone_racing capture_dataset "$@" ;;
+  train) start; run /opt/yolo/bin/python /project/training/train.py "$@" ;;
+  view) start; run ros2 run rqt_image_view rqt_image_view /camera/detections ;;
+  *) start; run "$cmd" "$@" ;;
+esac

@@ -1,0 +1,68 @@
+"""Gazebo + PX4 SITL + jembatan ke ROS 2."""
+import os
+from pathlib import Path
+
+from ament_index_python.packages import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, RegisterEventHandler, Shutdown
+from launch.event_handlers import OnProcessExit
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+
+PROJECT = Path(os.environ.get('PROJECT_DIR', '/project'))
+PX4_BUILD = Path(os.environ.get('PX4_BUILD', '/opt/PX4-Autopilot/build/px4_sitl_default'))
+
+PX4_ENV = {
+    'PX4_GZ_STANDALONE': '1',
+    'PX4_GZ_WORLD': 'race',
+    'PX4_GZ_MODELS': str(PROJECT / 'sim/models'),
+    'PX4_SIM_MODEL': 'gz_x500_racer',
+    'PX4_SYS_AUTOSTART': '4001',           # airframe x500
+    'PX4_PARAM_UXRCE_DDS_SYNCT': '0',      # timestamp PX4 = waktu simulasi, sama dengan gambar kamera
+    'PX4_PARAM_NAV_DLL_ACT': '0',          # boleh terbang tanpa ground station
+    'PX4_PARAM_SENS_GPS0_DELAY': '0',      # GPS simulasi tidak terlambat (bawaan PX4: 110 ms)
+    'PX4_PARAM_MPC_XY_P': '1.8',           # lebih ketat mengikuti lintasan (bawaan 0.95)
+    'PX4_PARAM_MPC_XY_VEL_P_ACC': '3.2',   # bawaan 1.8
+    'PX4_PARAM_COM_RCL_EXCEPT': '4',       # boleh offboard tanpa remote
+}
+
+
+def setup(context):
+    track = LaunchConfiguration('track').perform(context)
+    headless = LaunchConfiguration('headless').perform(context).lower() in ('true', '1')
+    track_file = Path(get_package_share_directory('drone_racing')) / 'config' / f'track_{track}.yaml'
+    world = PROJECT / 'sim/worlds/race.sdf'
+
+    make_world = ExecuteProcess(
+        cmd=['ros2', 'run', 'drone_racing', 'make_world', str(track_file), str(world)], output='screen')
+
+    rootfs = Path.home() / 'px4_rootfs'
+    rootfs.mkdir(exist_ok=True)
+    gazebo = ExecuteProcess(cmd=['gz', 'sim', '-r', '-s', '-v1', str(world)], output='screen', on_exit=Shutdown())
+    px4 = ExecuteProcess(
+        cmd=[str(PX4_BUILD / 'bin/px4'), '-d', '-w', str(rootfs), '-s', 'etc/init.d-posix/rcS',
+             str(PX4_BUILD / 'etc')],
+        additional_env=PX4_ENV, output='screen', on_exit=Shutdown())
+    running = [gazebo, px4]
+    if not headless:
+        running.append(ExecuteProcess(cmd=['gz', 'sim', '-g', '-v1'], output='log'))
+
+    return [
+        make_world,
+        RegisterEventHandler(OnProcessExit(target_action=make_world, on_exit=running)),
+        ExecuteProcess(cmd=['MicroXRCEAgent', 'udp4', '-p', '8888'], output='log'),
+        Node(package='ros_gz_bridge', executable='parameter_bridge', name='gz_bridge', output='log',
+             arguments=[
+                 '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
+                 '/camera/image@sensor_msgs/msg/Image[gz.msgs.Image',
+                 '/ground_truth@nav_msgs/msg/Odometry[gz.msgs.Odometry',
+             ]),
+    ]
+
+
+def generate_launch_description():
+    return LaunchDescription([
+        DeclareLaunchArgument('track', default_value='oval', description='config/track_<nama>.yaml'),
+        DeclareLaunchArgument('headless', default_value='false', description='true = tanpa jendela Gazebo'),
+        OpaqueFunction(function=setup),
+    ])

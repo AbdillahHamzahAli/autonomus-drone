@@ -1,0 +1,3 @@
+source /etc/bash.bashrc
+source /drone-config/env.sh
+PS1='[px4 jazzy \w]$ '

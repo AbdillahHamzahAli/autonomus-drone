@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Angka kamera harus sama dengan ws/src/drone_racing/config/camera.yaml (dicek oleh test) -->
+<sdf version="1.9">
+  <model name="x500_racer">
+    <include merge="true">
+      <uri>model://x500</uri>
+    </include>
+    <link name="camera_link">
+      <pose relative_to="base_link">0.16 0 0.02 0 -0.1745 0</pose>
+      <inertial>
+        <mass>0.03</mass>
+        <inertia><ixx>0.00002</ixx><iyy>0.00002</iyy><izz>0.00002</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+      </inertial>
+      <visual name="housing">
+        <pose>-0.02 0 0 0 0 0</pose>
+        <geometry><box><size>0.02 0.03 0.03</size></box></geometry>
+        <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse></material>
+      </visual>
+      <sensor name="fpv" type="camera">
+        <topic>/camera/image</topic>
+        <always_on>1</always_on>
+        <update_rate>30</update_rate>
+        <camera>
+          <horizontal_fov>1.74</horizontal_fov>
+          <image><width>640</width><height>480</height></image>
+          <clip><near>0.05</near><far>200</far></clip>
+        </camera>
+      </sensor>
+    </link>
+    <joint name="camera_joint" type="fixed">
+      <parent>base_link</parent>
+      <child>camera_link</child>
+    </joint>
+    <!-- Posisi asli untuk wasit. Tidak dipakai oleh sistem terbang. -->
+    <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
+      <dimensions>3</dimensions>
+      <odom_publish_frequency>100</odom_publish_frequency>
+      <odom_topic>/ground_truth</odom_topic>
+      <odom_frame>world</odom_frame>
+      <robot_base_frame>x500_racer</robot_base_frame>
+    </plugin>
+  </model>
+</sdf>

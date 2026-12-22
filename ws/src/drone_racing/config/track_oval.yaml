@@ -1,0 +1,14 @@
+# Koordinat dunia Gazebo (ENU, meter). Drone mulai di (0, 0) menghadap +x.
+# yaw = arah terbang saat melewati gate, derajat.
+name: oval
+gate:
+  inner: 1.5      # lubang gate (meter)
+  bar: 0.25       # lebar bingkai
+  depth: 0.12     # tebal bingkai
+gates:
+  - {pos: [6.0, 0.0, 1.8],  yaw: 0}
+  - {pos: [13.0, 3.0, 2.2], yaw: 45}
+  - {pos: [15.0, 10.0, 2.8], yaw: 100}
+  - {pos: [9.0, 15.0, 2.0], yaw: 180}
+  - {pos: [1.0, 14.0, 1.6], yaw: 200}
+  - {pos: [-5.0, 8.0, 2.4], yaw: 285}

@@ -1,0 +1,6 @@
+# Harus sama dengan sim/models/x500_racer/model.sdf
+width: 640
+height: 480
+hfov: 1.74            # rad
+position: [0.16, 0.0, 0.02]   # terhadap base_link (x depan, y kiri, z atas), meter
+pitch_up: 0.1745      # kamera mendongak 10 derajat, supaya gate tetap terlihat saat drone menunduk maju

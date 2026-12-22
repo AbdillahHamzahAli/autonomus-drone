@@ -1,0 +1,11 @@
+docker/.container-home/
+ws/build/
+ws/install/
+ws/log/
+data/
+runs/
+__pycache__/
+*.pyc
+# dibuat atau diunduh otomatis
+sim/worlds/race.sdf
+models/yolo26n-pose.pt
