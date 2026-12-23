@@ -1,6 +1,8 @@
 """Urutan gate: memilih gate berikutnya dan mendeteksi gate yang sudah dilewati."""
 import numpy as np
 
+STACK_RADIUS = 1.0   # gate sedekat ini secara mendatar dianggap satu tumpukan, meter
+
 
 class Course:
     """Lap pertama: gate terdekat di depan. Lap berikutnya: urutan yang sama seperti lap pertama."""
@@ -39,17 +41,18 @@ class Course:
 
     @staticmethod
     def _nearest_in_front(gates, exclude, origin, forward):
-        best = None
+        ahead = {}
         for gate_id, gate in gates.items():
-            if gate_id in exclude:
-                continue
             offset = gate.center - origin
-            dist = np.linalg.norm(offset[:2])
-            if offset[:2] @ forward[:2] < 0.2 * dist:
-                continue
-            if best is None or dist < best[0]:
-                best = (dist, gate_id)
-        return best and best[1]
+            # Jarak 3D: gate tepat di atas atau di bawah (bertumpuk) tidak dihitung ada di depan
+            if gate_id not in exclude and offset[:2] @ forward[:2] >= 0.2 * np.linalg.norm(offset):
+                ahead[gate_id] = offset
+        if not ahead:
+            return None
+        nearest = min(ahead.values(), key=lambda offset: np.linalg.norm(offset[:2]))
+        # Gate bertumpuk sama jauhnya, jadi pilih yang ketinggiannya paling dekat
+        stack = [i for i, offset in ahead.items() if np.linalg.norm((offset - nearest)[:2]) < STACK_RADIUS]
+        return min(stack, key=lambda i: abs(ahead[i][2]))
 
 
 def crossing_offset(gate, before, after):

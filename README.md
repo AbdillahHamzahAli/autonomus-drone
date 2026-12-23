@@ -124,7 +124,18 @@ The default is `speed` 5 and `max_accel` 6 (bold rows). On both tracks, all of i
 clearance. With `speed` 6, the drone was not measurably faster and came closer to the frames. `max_accel` affects the
 clearance more than `speed` does.
 
-The detector reaches a corner mAP50 of 0.974 on 240 images from worlds it was not trained on, and takes 11-13 ms per
+The table above was measured before the stacked track and its retrained detector were added. The current version was
+flown at the default settings on all three tracks:
+
+| Track | Runs | Gates passed | Median time (s) | Smallest clearance |
+|---|---|---|---|---|
+| stacked | 10 | 80/80 | 18.8 | 0.12 m |
+| stacked, 2 laps | 2 | 32/32 | 41.1 | 0.20 m |
+| slalom | 5 | 35/35 | 13.1 | 0.23 m |
+| oval | 3 | 18/18 | 9.3 | 0.19 m |
+
+On images from worlds it was not trained on, the detector reaches a corner mAP50 of 0.973 on 240 images of separate
+gates and 0.984 on 120 images that include stacked gates. It takes 11-13 ms per
 image on an RTX 3050 Laptop GPU.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -206,7 +217,7 @@ To race again, stop `sim` with Ctrl+C and start it again, so the drone returns t
 | `speed:=3.0` | `5.0` | cruise speed, m/s |
 | `max_accel:=5.0` | `6.0` | acceleration limit of the path, m/s² |
 | `laps:=2` | `1` | number of laps |
-| `track:=slalom` | `oval` | track; pass the same value to `sim` |
+| `track:=slalom` | `oval` | `oval`, `slalom`, or `stacked`; pass the same value to `sim` |
 | `vision:=false` | `true` | read gate positions from the track file, for debugging |
 
 Run `./dronectl help` for all commands. The command-line output is in Indonesian.
@@ -226,10 +237,14 @@ Add `ws/src/drone_racing/config/track_<name>.yaml`, run `./dronectl build`, then
 and `race`. The Gazebo world is generated from that file. Keep gates at least 3 m apart, and make sure the next gate is
 visible after passing the previous one.
 
+Two gates may also be stacked, as in `track_stacked.yaml`: same x and y, with the upper gate 2 m above the lower one so
+that their frames touch. Place the other gates so that the drone turns around before it flies through the second
+opening. It cannot fly through both openings in a row.
+
 ### Retraining the Detector
 
 Retrain when the shape, color, or size of the gates changes. Labels are computed from the known gate positions, so
-nothing is labeled by hand.
+nothing is labeled by hand. The random worlds include stacked gates.
 
 ```sh
 ./dronectl dataset  # random worlds → data/gates

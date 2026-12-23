@@ -1,6 +1,6 @@
 """Membuat dataset YOLO-pose dari Gazebo. Label dihitung dari posisi gate, tanpa pelabelan manual.
 
-Tiap world punya susunan gate, warna, tanah, dan pencahayaan acak. World untuk `val` tidak pernah
+Tiap world punya susunan gate (sebagian bertumpuk), warna, tanah, dan pencahayaan acak. World untuk `val` tidak pernah
 dipakai di `train`.
 """
 import argparse
@@ -27,6 +27,7 @@ from .make_world import gate_sdf, scenery_sdf, world_sdf
 from .track import Gate
 
 INNER, BAR, DEPTH = 1.5, 0.25, 0.12
+STACKED = 0.35   # peluang sebuah gate punya pasangan yang menempel di atasnya
 STEP = 0.004   # langkah fisika world, detik
 
 
@@ -35,7 +36,11 @@ def random_world(rng):
     while len(gates) < rng.integers(4, 8):
         center = np.array([*rng.uniform(-12, 12, 2), rng.uniform(1.2, 3.2)])
         if all(np.linalg.norm(center[:2] - g.center[:2]) > 4.0 for g in gates):
-            gates.append(Gate(center, rng.uniform(-math.pi, math.pi)))
+            yaw, stacked = rng.uniform(-math.pi, math.pi), rng.random() < STACKED
+            if stacked:
+                center[2] = rng.uniform(1.1, 1.6)
+                gates.append(Gate(center + [0, 0, INNER + 2 * BAR], yaw))
+            gates.append(Gate(center, yaw))
     body = ''
     for i, gate in enumerate(gates):
         color = np.clip(np.array([1.0, 0.33, 0.02]) * rng.uniform(0.6, 1.1) + rng.uniform(-0.08, 0.08, 3), 0, 1)
