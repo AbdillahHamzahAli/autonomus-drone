@@ -54,14 +54,20 @@ class GateDetector(Node):
         self.pub = self.create_publisher(Detection3DArray, 'gate_detections', 10)
         self.pose_pub = self.create_publisher(PoseStamped, 'camera/pose', 10)
         self.debug_pub = self.create_publisher(Image, 'camera/detections', 1)
-        self.create_subscription(VehicleOdometry, px4_topic('out', 'vehicle_odometry', VehicleOdometry),
-                                 self.on_odometry, ODOM_QOS)
+        self.odometry = self.create_subscription(
+            VehicleOdometry, px4_topic('out', 'vehicle_odometry', VehicleOdometry), self.on_odometry, ODOM_QOS)
         self.create_subscription(Image, 'camera/image', self.on_image, IMAGE_QOS)
         self.get_logger().info(f'YOLO siap di {self.model.predictor.device}, '
                                f'{sum(result.speed.values()):.0f} ms per gambar')
 
     def on_odometry(self, msg):
         self.history.add(msg.timestamp_sample * 1e-6, msg.position, msg.q)
+
+    def read_pending_odometry(self):
+        """Executor hanya mengambil satu odometri per gambar; tanpa ini pose tertinggal saat inferensi lambat."""
+        with self.odometry.handle:
+            while (taken := self.odometry.handle.take_message(VehicleOdometry, False)) is not None:
+                self.on_odometry(taken[0])
 
     def on_image(self, msg):
         frame = np.frombuffer(msg.data, np.uint8).reshape(msg.height, msg.width, 3)[:, :, ::-1]   # RGB -> BGR
@@ -70,6 +76,7 @@ class GateDetector(Node):
         if result.keypoints is not None and len(result.boxes):
             found = list(zip(result.keypoints.xy.cpu().numpy(), result.keypoints.conf.cpu().numpy(),
                              result.boxes.conf.cpu().numpy()))
+        self.read_pending_odometry()
         pose = self.history.at(msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9)
         estimates, scores = {}, {}
         if pose is not None:
