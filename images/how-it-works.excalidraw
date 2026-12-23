@@ -9,7 +9,7 @@
       "x": 40,
       "y": 40,
       "width": 210,
-      "height": 560,
+      "height": 730,
       "angle": 0,
       "strokeColor": "#e67700",
       "backgroundColor": "#ffec99",
@@ -42,6 +42,10 @@
         {
           "id": "a8",
           "type": "arrow"
+        },
+        {
+          "id": "b1",
+          "type": "arrow"
         }
       ],
       "updated": 1797944541141,
@@ -52,7 +56,7 @@
       "id": "gazebo_t",
       "type": "text",
       "x": 97.9399642944336,
-      "y": 262.25,
+      "y": 347.25,
       "width": 94.12007141113281,
       "height": 32.5,
       "angle": 0,
@@ -91,7 +95,7 @@
       "id": "gazebo_b",
       "type": "text",
       "x": 82.8400650024414,
-      "y": 302.75,
+      "y": 387.75,
       "width": 124.31986999511719,
       "height": 75,
       "angle": 0,
@@ -534,6 +538,14 @@
         {
           "id": "a7",
           "type": "arrow"
+        },
+        {
+          "id": "b2",
+          "type": "arrow"
+        },
+        {
+          "id": "b3",
+          "type": "arrow"
         }
       ],
       "updated": 1797944541141,
@@ -582,9 +594,9 @@
     {
       "id": "px4_b",
       "type": "text",
-      "x": 506.1702880859375,
+      "x": 451.91033935546875,
       "y": 382.75,
-      "width": 617.659423828125,
+      "width": 726.1793212890625,
       "height": 25,
       "angle": 0,
       "strokeColor": "#343a40",
@@ -608,13 +620,13 @@
       "updated": 1797944541140,
       "link": null,
       "locked": false,
-      "text": "estimates the drone pose (GPS + IMU) and flies the setpoints",
+      "text": "estimates the drone pose (GPS + IMU by default) and flies the setpoints",
       "fontSize": 20,
       "fontFamily": 5,
       "textAlign": "center",
       "verticalAlign": "top",
       "containerId": null,
-      "originalText": "estimates the drone pose (GPS + IMU) and flies the setpoints",
+      "originalText": "estimates the drone pose (GPS + IMU by default) and flies the setpoints",
       "autoResize": true,
       "lineHeight": 1.25
     },
@@ -622,7 +634,7 @@
       "id": "referee",
       "type": "rectangle",
       "x": 360,
-      "y": 520,
+      "y": 690,
       "width": 910,
       "height": 80,
       "angle": 0,
@@ -659,7 +671,7 @@
       "id": "referee_t",
       "type": "text",
       "x": 770.422981262207,
-      "y": 531.75,
+      "y": 701.75,
       "width": 89.15403747558594,
       "height": 32.5,
       "angle": 0,
@@ -698,7 +710,7 @@
       "id": "referee_b",
       "type": "text",
       "x": 523.8302612304688,
-      "y": 565,
+      "y": 735,
       "width": 582.3394775390625,
       "height": 25,
       "angle": 0,
@@ -773,12 +785,12 @@
       "lastCommittedPoint": null,
       "startBinding": {
         "elementId": "gazebo",
-        "focus": -0.7142857142857142,
+        "focus": -0.780822,
         "gap": 4
       },
       "endBinding": {
         "elementId": "detector",
-        "focus": 0,
+        "focus": 0.0,
         "gap": 4
       },
       "startArrowhead": null,
@@ -864,12 +876,12 @@
       "lastCommittedPoint": null,
       "startBinding": {
         "elementId": "detector",
-        "focus": 0,
+        "focus": 0.0,
         "gap": 4
       },
       "endBinding": {
         "elementId": "mapper",
-        "focus": 0,
+        "focus": 0.0,
         "gap": 4
       },
       "startArrowhead": null,
@@ -955,12 +967,12 @@
       "lastCommittedPoint": null,
       "startBinding": {
         "elementId": "mapper",
-        "focus": 0,
+        "focus": 0.0,
         "gap": 4
       },
       "endBinding": {
         "elementId": "racer",
-        "focus": 0,
+        "focus": 0.0,
         "gap": 4
       },
       "startArrowhead": null,
@@ -1046,12 +1058,12 @@
       "lastCommittedPoint": null,
       "startBinding": {
         "elementId": "px4",
-        "focus": -0.7472527472527475,
+        "focus": -0.747253,
         "gap": 4
       },
       "endBinding": {
         "elementId": "detector",
-        "focus": 0,
+        "focus": 0.0,
         "gap": 4
       },
       "startArrowhead": null,
@@ -1137,12 +1149,12 @@
       "lastCommittedPoint": null,
       "startBinding": {
         "elementId": "px4",
-        "focus": 0.6153846153846155,
+        "focus": 0.615385,
         "gap": 4
       },
       "endBinding": {
         "elementId": "racer",
-        "focus": 0.5217391304347826,
+        "focus": 0.521739,
         "gap": 4
       },
       "startArrowhead": null,
@@ -1228,12 +1240,12 @@
       "lastCommittedPoint": null,
       "startBinding": {
         "elementId": "racer",
-        "focus": -0.5217391304347826,
+        "focus": -0.521739,
         "gap": 4
       },
       "endBinding": {
         "elementId": "px4",
-        "focus": 0.8791208791208793,
+        "focus": 0.879121,
         "gap": 4
       },
       "startArrowhead": null,
@@ -1319,12 +1331,12 @@
       "lastCommittedPoint": null,
       "startBinding": {
         "elementId": "px4",
-        "focus": 0,
+        "focus": 0.0,
         "gap": 4
       },
       "endBinding": {
         "elementId": "gazebo",
-        "focus": 0.1964285714285714,
+        "focus": -0.082192,
         "gap": 4
       },
       "startArrowhead": null,
@@ -1374,7 +1386,7 @@
       "id": "a8",
       "type": "arrow",
       "x": 254,
-      "y": 560,
+      "y": 730,
       "width": 102,
       "height": 0,
       "angle": 0,
@@ -1410,12 +1422,12 @@
       "lastCommittedPoint": null,
       "startBinding": {
         "elementId": "gazebo",
-        "focus": 0.8571428571428571,
+        "focus": 0.890411,
         "gap": 4
       },
       "endBinding": {
         "elementId": "referee",
-        "focus": 0,
+        "focus": 0.0,
         "gap": 4
       },
       "startArrowhead": null,
@@ -1426,7 +1438,7 @@
       "id": "a8_l",
       "type": "text",
       "x": 258.3300476074219,
-      "y": 528,
+      "y": 698,
       "width": 93.33990478515625,
       "height": 25,
       "angle": 0,
@@ -1458,6 +1470,402 @@
       "verticalAlign": "top",
       "containerId": null,
       "originalText": "true pose",
+      "autoResize": true,
+      "lineHeight": 1.25
+    },
+    {
+      "id": "vio",
+      "type": "rectangle",
+      "x": 360,
+      "y": 530,
+      "width": 910,
+      "height": 80,
+      "angle": 0,
+      "strokeColor": "#2f9e44",
+      "backgroundColor": "#b2f2bb",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "dashed",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [
+        "g_vio"
+      ],
+      "frameId": null,
+      "index": "b00V",
+      "roundness": {
+        "type": 3
+      },
+      "seed": 1743127167,
+      "version": 3,
+      "versionNonce": 2059871486,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "b1",
+          "type": "arrow"
+        },
+        {
+          "id": "b2",
+          "type": "arrow"
+        },
+        {
+          "id": "b3",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1797944541142,
+      "link": null,
+      "locked": false
+    },
+    {
+      "id": "vio_t",
+      "type": "text",
+      "x": 626.1228179931641,
+      "y": 542,
+      "width": 377.7543640136719,
+      "height": 32.5,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [
+        "g_vio"
+      ],
+      "frameId": null,
+      "index": "b01V",
+      "roundness": null,
+      "seed": 1934617700,
+      "version": 2,
+      "versionNonce": 870485026,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1797944541140,
+      "link": null,
+      "locked": false,
+      "text": "OpenVINS (only with nav:=vio)",
+      "fontSize": 26,
+      "fontFamily": 5,
+      "textAlign": "center",
+      "verticalAlign": "top",
+      "containerId": null,
+      "originalText": "OpenVINS (only with nav:=vio)",
+      "autoResize": true,
+      "lineHeight": 1.25
+    },
+    {
+      "id": "vio_b",
+      "type": "text",
+      "x": 513.51025390625,
+      "y": 575,
+      "width": 602.9794921875,
+      "height": 25,
+      "angle": 0,
+      "strokeColor": "#343a40",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [
+        "g_vio"
+      ],
+      "frameId": null,
+      "index": "b02V",
+      "roundness": null,
+      "seed": 456983233,
+      "version": 2,
+      "versionNonce": 1517633278,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1797944541140,
+      "link": null,
+      "locked": false,
+      "text": "estimates the drone pose from images and IMU, replaces GPS",
+      "fontSize": 20,
+      "fontFamily": 5,
+      "textAlign": "center",
+      "verticalAlign": "top",
+      "containerId": null,
+      "originalText": "estimates the drone pose from images and IMU, replaces GPS",
+      "autoResize": true,
+      "lineHeight": 1.25
+    },
+    {
+      "id": "b1",
+      "type": "arrow",
+      "x": 254,
+      "y": 570,
+      "width": 102,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "dashed",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "b03V",
+      "roundness": null,
+      "seed": 1865673318,
+      "version": 4,
+      "versionNonce": 879838754,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1797944541142,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0.5,
+          0
+        ],
+        [
+          101.5,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": {
+        "elementId": "gazebo",
+        "focus": 0.452055,
+        "gap": 4
+      },
+      "endBinding": {
+        "elementId": "vio",
+        "focus": 0.0,
+        "gap": 4
+      },
+      "startArrowhead": null,
+      "endArrowhead": "arrow",
+      "elbowed": false
+    },
+    {
+      "id": "b1_l",
+      "type": "text",
+      "x": 273.82003021240234,
+      "y": 538,
+      "width": 62.35993957519531,
+      "height": 25,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [
+        "g_b1"
+      ],
+      "frameId": null,
+      "index": "b04V",
+      "roundness": null,
+      "seed": 1042277571,
+      "version": 2,
+      "versionNonce": 271048958,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1797944541140,
+      "link": null,
+      "locked": false,
+      "text": "images",
+      "fontSize": 20,
+      "fontFamily": 5,
+      "textAlign": "center",
+      "verticalAlign": "top",
+      "containerId": null,
+      "originalText": "images",
+      "autoResize": true,
+      "lineHeight": 1.25
+    },
+    {
+      "id": "b2",
+      "type": "arrow",
+      "x": 640,
+      "y": 526,
+      "width": 0,
+      "height": 92,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "dashed",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "b05V",
+      "roundness": null,
+      "seed": 1768794984,
+      "version": 4,
+      "versionNonce": 1077217314,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1797944541141,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          -0.5
+        ],
+        [
+          0,
+          -91.5
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": {
+        "elementId": "vio",
+        "focus": -0.384615,
+        "gap": 4
+      },
+      "endBinding": {
+        "elementId": "px4",
+        "focus": 0.384615,
+        "gap": 4
+      },
+      "startArrowhead": null,
+      "endArrowhead": "arrow",
+      "elbowed": false
+    },
+    {
+      "id": "b3",
+      "type": "arrow",
+      "x": 990,
+      "y": 434,
+      "width": 0,
+      "height": 92,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "dashed",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "b06V",
+      "roundness": null,
+      "seed": 1768794985,
+      "version": 4,
+      "versionNonce": 1077217314,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1797944541141,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0.5
+        ],
+        [
+          0,
+          91.5
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": {
+        "elementId": "px4",
+        "focus": -0.384615,
+        "gap": 4
+      },
+      "endBinding": {
+        "elementId": "vio",
+        "focus": 0.384615,
+        "gap": 4
+      },
+      "startArrowhead": null,
+      "endArrowhead": "arrow",
+      "elbowed": false
+    },
+    {
+      "id": "b2_l",
+      "type": "text",
+      "x": 650,
+      "y": 467,
+      "width": 105.93989562988281,
+      "height": 25,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [
+        "g_b2"
+      ],
+      "frameId": null,
+      "index": "b07V",
+      "roundness": null,
+      "seed": 1847505862,
+      "version": 2,
+      "versionNonce": 1714868222,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1797944541140,
+      "link": null,
+      "locked": false,
+      "text": "drone pose",
+      "fontSize": 20,
+      "fontFamily": 5,
+      "textAlign": "center",
+      "verticalAlign": "top",
+      "containerId": null,
+      "originalText": "drone pose",
+      "autoResize": true,
+      "lineHeight": 1.25
+    },
+    {
+      "id": "b3_l",
+      "type": "text",
+      "x": 1000,
+      "y": 467,
+      "width": 40.819976806640625,
+      "height": 25,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [
+        "g_b3"
+      ],
+      "frameId": null,
+      "index": "b08V",
+      "roundness": null,
+      "seed": 1847505863,
+      "version": 2,
+      "versionNonce": 1714868222,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1797944541140,
+      "link": null,
+      "locked": false,
+      "text": "IMU",
+      "fontSize": 20,
+      "fontFamily": 5,
+      "textAlign": "center",
+      "verticalAlign": "top",
+      "containerId": null,
+      "originalText": "IMU",
       "autoResize": true,
       "lineHeight": 1.25
     }

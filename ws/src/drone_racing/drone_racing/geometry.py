@@ -18,6 +18,11 @@ def yaw_ned_enu(yaw):
     return wrap(math.pi / 2 - yaw)
 
 
+def yaw_matrix(yaw):
+    c, s = math.cos(yaw), math.sin(yaw)
+    return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
+
+
 def quat_to_matrix(q):
     """q = [w, x, y, z]"""
     w, x, y, z = np.asarray(q, dtype=float) / np.linalg.norm(q)
@@ -45,6 +50,11 @@ _FLU_TO_FRD = np.diag([1.0, -1, -1])
 def px4_quat_to_enu_matrix(q):
     """Quaternion PX4 (FRD -> NED) menjadi matriks rotasi FLU -> ENU."""
     return _NED_TO_ENU @ quat_to_matrix(q) @ _FLU_TO_FRD
+
+
+def enu_matrix_to_px4_quat(R):
+    """Kebalikan px4_quat_to_enu_matrix: rotasi FLU -> ENU menjadi quaternion FRD -> NED."""
+    return matrix_to_quat(_NED_TO_ENU.T @ R @ _FLU_TO_FRD.T)
 
 
 def slerp(q0, q1, t):

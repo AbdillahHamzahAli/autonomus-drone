@@ -56,6 +56,7 @@
     <li>
       <a href="#usage">Usage</a>
       <ul>
+        <li><a href="#flying-without-gps">Flying Without GPS</a></li>
         <li><a href="#automated-trials">Automated Trials</a></li>
         <li><a href="#custom-tracks">Custom Tracks</a></li>
         <li><a href="#retraining-the-detector">Retraining the Detector</a></li>
@@ -91,12 +92,13 @@ smooth path through each one.
 
 ### How It Works
 
-![Data flow: Gazebo sends camera images to gate_detector, gate_mapper builds the gate map, racer sends setpoints to PX4, and PX4 drives the motors in Gazebo. The referee scores the race from the true pose.][how-it-works]
+![Data flow: Gazebo sends camera images to gate_detector, gate_mapper builds the gate map, racer sends setpoints to PX4, and PX4 drives the motors in Gazebo. With nav:=vio, OpenVINS estimates the drone pose from images and IMU and sends it to PX4. The referee scores the race from the true pose.][how-it-works]
 
 _Editable source: [`images/how-it-works.excalidraw`](images/how-it-works.excalidraw), open it at [excalidraw.com](https://excalidraw.com)._
 
 - **First lap:** the drone flies to the nearest gate ahead. **Later laps** repeat the order of the first.
-- **Own position** comes from the PX4 estimator (simulated GPS and IMU).
+- **Own position** comes from the PX4 estimator. By default it uses simulated GPS, IMU, magnetometer, and barometer.
+  With `nav:=vio` it uses only the camera and the IMU, see [Flying Without GPS](#flying-without-gps).
 - **The referee** uses the true position from Gazebo, which the flight system never sees.
 
 ### Results
@@ -133,6 +135,16 @@ flown at the default settings on all three tracks:
 | stacked, 2 laps | 2 | 32/32 | 41.1 | 0.20 m |
 | slalom | 5 | 35/35 | 13.1 | 0.23 m |
 | oval | 3 | 18/18 | 9.3 | 0.19 m |
+
+With `nav:=vio` (camera and IMU only) at the default settings:
+
+| Track | Runs | Gates passed | Median time (s) | Smallest clearance |
+|---|---|---|---|---|
+| oval | 6 | 36/36 | 9.4 | 0.07 m |
+| oval, 3 laps | 2 | 36/36 | 35.0 | 0.09 m |
+| oval, 8 laps | 1 | 48/48 | 100.8 | 0.08 m |
+| slalom | 6 | 42/42 | 13.2 | 0.15 m |
+| stacked | 2 | 16/16 | 19.7 | 0.16 m |
 
 On images from worlds it was not trained on, the detector reaches a corner mAP50 of 0.973 on 240 images of separate
 gates and 0.984 on 120 images that include stacked gates. It takes 11-13 ms per
@@ -210,6 +222,13 @@ The trained detector is included in `models/gate_pose.pt`, so no training is nee
 ./dronectl view     # optional: camera image with detections
 ```
 
+The track is chosen in both terminals, the position source only in `sim`. For example, the stacked gates without GPS:
+
+```sh
+./dronectl sim track:=stacked nav:=vio    # terminal 1
+./dronectl race track:=stacked            # terminal 2
+```
+
 To race again, stop `sim` with Ctrl+C and start it again, so the drone returns to the start.
 
 | `race` argument | Default | Meaning |
@@ -222,13 +241,43 @@ To race again, stop `sim` with Ctrl+C and start it again, so the drone returns t
 
 Run `./dronectl help` for all commands. The command-line output is in Indonesian.
 
+### Flying Without GPS
+
+```sh
+./dronectl sim nav:=vio     # terminal 1
+./dronectl race             # terminal 2
+```
+
+| `nav` | PX4 position source |
+|---|---|
+| `gps` (default) | GPS, IMU, magnetometer, barometer |
+| `vio` | camera and IMU, combined by [OpenVINS](https://github.com/rpng/open_vins) |
+| `shadow` | same as `gps`, with OpenVINS running alongside so its drift can be measured |
+
+The VIO position slowly drifts: up to 0.4 m in one to three laps and 1.9 m over 8 laps (448 m). The drone still
+passes the gates because it keeps measuring them, so the gate map drifts along with its own position.
+
+If VIO stops during a race, the drone brakes and lands. Without any position source it still slides sideways, and in a
+test it touched the ground at about 3 m/s.
+
 ### Automated Trials
 
 Fly one full race without a window and print the referee's result:
 
 ```sh
 ./dronectl trial track:=slalom speed:=4.0
+./dronectl trial track:=stacked nav:=vio
 TRIAL_TIMEOUT=150 ./dronectl trial laps:=3
+scripts/batch.sh 5 nav:=vio track:=slalom    # 5 races, one line each in runs/batch.tsv
+```
+
+To measure the position error, record a trial and compare it with the true position:
+
+```sh
+TRIAL_BAG=full ./dronectl trial nav:=shadow
+./dronectl python3 /project/scripts/nav_error.py /project/runs/trial/bag    # drift of PX4 and VIO
+./dronectl bash /project/scripts/replay_vio.sh /project/runs/trial/bag num_pts=350    # try VIO settings without flying
+./dronectl python3 /project/scripts/ekf_sources.py    # sensors PX4 used in the last flight
 ```
 
 ### Custom Tracks
@@ -259,6 +308,7 @@ nothing is labeled by hand. The random worlds include stacked gates.
 | `docker/` | image and container environment |
 | `sim/models/x500_racer` | PX4 x500 with a front camera |
 | `ws/src/drone_racing` | ROS 2 nodes, configuration, launch files, tests |
+| `scripts/` | automated trials, position error, and VIO replay |
 | `training/train.py` | YOLO training |
 | `models/gate_pose.pt` | trained detector |
 
@@ -266,6 +316,11 @@ nothing is labeled by hand. The random worlds include stacked gates.
 
 - All code uses ENU coordinates. PX4's NED frame only appears when messages are exchanged with PX4.
 - `config/camera.yaml` must match `sim/models/x500_racer/model.sdf`. A test checks this.
+- OpenVINS officially supports ROS 2 only up to Humble. `docker/Dockerfile` patches it for Jazzy, and also makes it
+  publish its position before the drone first moves, because PX4 needs a position to take off.
+- PX4 reads `/model/<name>/odometry_with_covariance` from Gazebo as external vision. The referee's odometry plugin
+  must not use that topic, or `nav:=vio` would fly on the true position. A test checks this.
+- PX4 saves its parameters between sessions, so each `nav` mode in `sim.launch.py` sets every parameter it relies on.
 - The PX4 version and the `px4_msgs` branch in `docker/Dockerfile` must match.
 - The world is placed in Jakarta because magnetic declination there is close to zero. At PX4's default location
   (Zurich), the PX4 heading was 6° off from Gazebo.
@@ -282,7 +337,7 @@ nothing is labeled by hand. The random worlds include stacked gates.
 - [x] Camera-only racing over several laps
 - [ ] Obstacles between gates, avoided with a depth camera (the path between gates is currently assumed to be clear)
 - [ ] Comparison with GateNet
-- [ ] Flight without GPS
+- [x] Flight without GPS
 
 See the [open issues](https://github.com/AbdillahHamzahAli/autonomus-drone/issues) for proposed features and known issues.
 

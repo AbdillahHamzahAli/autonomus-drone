@@ -1,0 +1,37 @@
+%YAML:1.0
+# Derau IMU Gazebo (x500_base) kira-kira 5.5e-5 rad/s/sqrt(Hz) dan 4e-4 m/s^2/sqrt(Hz).
+# Nilai di sini sengaja lebih besar supaya filter tidak terlalu percaya diri.
+imu0:
+  T_i_b:
+    - [1.0, 0.0, 0.0, 0.0]
+    - [0.0, 1.0, 0.0, 0.0]
+    - [0.0, 0.0, 1.0, 0.0]
+    - [0.0, 0.0, 0.0, 1.0]
+  accelerometer_noise_density: 2.0e-3
+  accelerometer_random_walk: 3.0e-4
+  gyroscope_noise_density: 2.0e-4
+  gyroscope_random_walk: 1.0e-5
+  rostopic: /vio/imu
+  time_offset: 0.0
+  update_rate: 250.0
+  model: "kalibr"
+  Tw:
+    - [1.0, 0.0, 0.0]
+    - [0.0, 1.0, 0.0]
+    - [0.0, 0.0, 1.0]
+  R_IMUtoGYRO:
+    - [1.0, 0.0, 0.0]
+    - [0.0, 1.0, 0.0]
+    - [0.0, 0.0, 1.0]
+  Ta:
+    - [1.0, 0.0, 0.0]
+    - [0.0, 1.0, 0.0]
+    - [0.0, 0.0, 1.0]
+  R_IMUtoACC:
+    - [1.0, 0.0, 0.0]
+    - [0.0, 1.0, 0.0]
+    - [0.0, 0.0, 1.0]
+  Tg:
+    - [0.0, 0.0, 0.0]
+    - [0.0, 0.0, 0.0]
+    - [0.0, 0.0, 0.0]

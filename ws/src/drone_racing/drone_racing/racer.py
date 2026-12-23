@@ -19,6 +19,7 @@ from .planner import plan_through_gates, plan_to_point
 RATE = 50.0
 SCAN_RATE = 0.8     # rad/s saat mencari gate
 YAW_RATE = 2.5      # rad/s maksimum
+POSITION_TIMEOUT = 0.3   # detik tanpa posisi valid sebelum lomba dihentikan
 COMMIT_DISTANCE = 4.0   # sedekat ini, target tidak diganti lagi
 
 
@@ -35,6 +36,7 @@ class Racer(Node):
 
         self.gates = {}
         self.pos = self.vel = None
+        self.pos_time = 0.0
         self.yaw_measured = 0.0
         self.status = None
         self.landed = True
@@ -76,10 +78,12 @@ class Racer(Node):
         return self.get_clock().now().nanoseconds * 1e-9
 
     def on_position(self, msg):
-        if not (msg.xy_valid and msg.z_valid and msg.v_xy_valid):
+        # Saat dead_reckoning, PX4 masih menyebut posisinya valid selama 5 detik padahal hanya menebak dari IMU
+        if not (msg.xy_valid and msg.z_valid and msg.v_xy_valid) or msg.dead_reckoning:
             return
         self.pos, self.vel = ned_enu([msg.x, msg.y, msg.z]), ned_enu([msg.vx, msg.vy, msg.vz])
         self.yaw_measured = yaw_ned_enu(msg.heading)
+        self.pos_time = self.now()
 
     def command(self, command, **params):
         msg = VehicleCommand(command=command, target_system=1, target_component=1, source_system=1,
@@ -110,6 +114,9 @@ class Racer(Node):
     def tick(self):
         if self.pos is None or self.status is None:
             return
+        if self.state in ('TAKEOFF', 'RACE') and self.now() - self.pos_time > POSITION_TIMEOUT:
+            self.get_logger().error('posisi hilang, mendarat')
+            self.land()
         previous_yaw = self.yaw
         getattr(self, f'do_{self.state.lower()}')()
         self.yaw_rate += 0.3 * (wrap(self.yaw - previous_yaw) * RATE - self.yaw_rate)
@@ -144,8 +151,7 @@ class Racer(Node):
         if self.course.finished:
             if finished:
                 self.done_pub.publish(Empty())
-                self.command(VehicleCommand.VEHICLE_CMD_NAV_LAND)
-                self.set_state('LAND')
+                self.land()
             return
         self.check_gate()
         if self.now() - self.last_plan > 0.1:
@@ -155,6 +161,10 @@ class Racer(Node):
             self.look_ahead()
         elif finished or self.traj is None:
             self.scan()
+
+    def land(self):
+        self.command(VehicleCommand.VEHICLE_CMD_NAV_LAND)
+        self.set_state('LAND')
 
     def do_land(self):
         self.ref_vel = self.ref_acc = self.lead_acc = np.zeros(3)

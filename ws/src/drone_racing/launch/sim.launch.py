@@ -27,10 +27,43 @@ PX4_ENV = {
 }
 
 
+# PX4 menyimpan parameter antar sesi, jadi setiap mode harus menulis semua nilainya, termasuk nilai bawaan
+GPS_PARAMS = {
+    'PX4_PARAM_EKF2_EV_CTRL': '0', 'PX4_PARAM_EKF2_HGT_REF': '1', 'PX4_PARAM_EKF2_GPS_CTRL': '7',
+    'PX4_PARAM_EKF2_BARO_CTRL': '1', 'PX4_PARAM_EKF2_MAG_TYPE': '0',
+    'PX4_PARAM_SYS_HAS_GPS': '1', 'PX4_PARAM_SYS_HAS_MAG': '1', 'PX4_PARAM_SYS_HAS_BARO': '1',
+}
+VIO_PARAMS = {
+    'PX4_PARAM_EKF2_EV_CTRL': '15',        # posisi, ketinggian, kecepatan, dan yaw dari VIO
+    'PX4_PARAM_EKF2_HGT_REF': '3',         # acuan ketinggian: vision
+    'PX4_PARAM_EKF2_GPS_CTRL': '0', 'PX4_PARAM_EKF2_BARO_CTRL': '0', 'PX4_PARAM_EKF2_MAG_TYPE': '5',
+    'PX4_PARAM_SYS_HAS_GPS': '0', 'PX4_PARAM_SYS_HAS_MAG': '0', 'PX4_PARAM_SYS_HAS_BARO': '0',
+}
+NAV_MODES = {
+    'gps': GPS_PARAMS,      # bawaan: GPS + IMU + magnetometer + barometer
+    'shadow': GPS_PARAMS,   # terbang dengan GPS, VIO hanya berjalan berdampingan untuk diukur
+    'vio': VIO_PARAMS,      # hanya kamera + IMU
+}
+
+
+def vio_nodes(config):
+    sim_time = {'use_sim_time': True}
+    return [
+        Node(package='drone_racing', executable='vio_bridge', output='screen', parameters=[sim_time]),
+        Node(package='ov_msckf', executable='run_subscribe_msckf', output='screen',
+             parameters=[sim_time, {'config_path': str(config / 'openvins/estimator_config.yaml')}],
+             remappings=[('odomimu', '/vio/odometry')]),
+    ]
+
+
 def setup(context):
     track = LaunchConfiguration('track').perform(context)
+    nav = LaunchConfiguration('nav').perform(context)
+    if nav not in NAV_MODES:
+        raise ValueError(f'nav:={nav} tidak dikenal, pilihannya: {", ".join(NAV_MODES)}')
     headless = LaunchConfiguration('headless').perform(context).lower() in ('true', '1')
-    track_file = Path(get_package_share_directory('drone_racing')) / 'config' / f'track_{track}.yaml'
+    config = Path(get_package_share_directory('drone_racing')) / 'config'
+    track_file = config / f'track_{track}.yaml'
     world = PROJECT / 'sim/worlds/race.sdf'
 
     make_world = ExecuteProcess(
@@ -42,7 +75,7 @@ def setup(context):
     px4 = ExecuteProcess(
         cmd=[str(PX4_BUILD / 'bin/px4'), '-d', '-w', str(rootfs), '-s', 'etc/init.d-posix/rcS',
              str(PX4_BUILD / 'etc')],
-        additional_env=PX4_ENV, output='screen', on_exit=Shutdown())
+        additional_env={**PX4_ENV, **NAV_MODES[nav]}, output='screen', on_exit=Shutdown())
     running = [gazebo, px4]
     if not headless:
         running.append(ExecuteProcess(cmd=['gz', 'sim', '-g', '-v1'], output='log'))
@@ -57,12 +90,14 @@ def setup(context):
                  '/camera/image@sensor_msgs/msg/Image[gz.msgs.Image',
                  '/ground_truth@nav_msgs/msg/Odometry[gz.msgs.Odometry',
              ]),
+        *(vio_nodes(config) if nav != 'gps' else []),
     ]
 
 
 def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('track', default_value='oval', description='config/track_<nama>.yaml'),
+        DeclareLaunchArgument('nav', default_value='gps', description=' | '.join(NAV_MODES)),
         DeclareLaunchArgument('headless', default_value='false', description='true = tanpa jendela Gazebo'),
         OpaqueFunction(function=setup),
     ])
