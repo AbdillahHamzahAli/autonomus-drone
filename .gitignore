@@ -8,4 +8,5 @@ __pycache__/
 *.pyc
 # dibuat atau diunduh otomatis
 sim/worlds/race.sdf
+sim/worlds/textures/
 models/yolo26n-pose.pt

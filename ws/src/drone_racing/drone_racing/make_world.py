@@ -1,23 +1,53 @@
 """Membuat world Gazebo dari file lintasan YAML."""
 import argparse
 import math
+from pathlib import Path
 
+import cv2
 import numpy as np
 
 from .track import load_track
 
 ORANGE = (1.0, 0.33, 0.02)
+GROUND = (0.35, 0.4, 0.36)
+FLOOR_SIZE = 70.0   # sisi lantai bertekstur, meter; sekitar 1.7 cm per piksel
 
 
-def _box(name, xyz, size, color, emissive=0.0, collision=True):
+def texture(rng, size, color, contrast=0.3):
+    """Bercak acak dari kasar sampai halus (gambar BGR), supaya VIO punya titik untuk dilacak dari segala jarak."""
+    noise = np.zeros((size, size), np.float32)
+    cells = 16
+    while cells <= size:
+        layer = rng.uniform(-1, 1, (cells, cells)).astype(np.float32)
+        noise += cv2.resize(layer, (size, size), interpolation=cv2.INTER_CUBIC)
+        cells *= 4
+    noise *= contrast / noise.std()
+    return (np.clip((1 + noise)[:, :, None] * np.array(color[::-1]), 0, 1) * 255).astype(np.uint8)
+
+
+def _textured(path):
+    return f'<material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>0 0 0 1</specular>' \
+           f'<pbr><metal><albedo_map>{path}</albedo_map><roughness>1</roughness><metalness>0</metalness>' \
+           f'</metal></pbr></material>'
+
+
+def floor_sdf(center, path):
+    """Lapisan bertekstur sedikit di atas lantai polos, hanya untuk dilihat kamera."""
+    return f'<model name="floor"><static>true</static><pose>{center[0]:.2f} {center[1]:.2f} 0.005 0 0 0</pose>' \
+           f'<link name="link"><visual name="visual"><geometry><plane><normal>0 0 1</normal>' \
+           f'<size>{FLOOR_SIZE} {FLOOR_SIZE}</size></plane></geometry>{_textured(path)}</visual></link></model>'
+
+
+def _box(name, xyz, size, color, emissive=0.0, collision=True, texture_path=None):
     pose = ' '.join(f'{v:.4f}' for v in xyz)
     dims = ' '.join(f'{v:.4f}' for v in size)
     rgb = ' '.join(f'{c:.3f}' for c in color)
     glow = ' '.join(f'{c * emissive:.3f}' for c in color)
     geometry = f'<geometry><box><size>{dims}</size></box></geometry>'
-    body = f'<visual name="{name}_v"><pose>{pose} 0 0 0</pose>{geometry}' \
-           f'<material><ambient>{rgb} 1</ambient><diffuse>{rgb} 1</diffuse>' \
-           f'<specular>0.1 0.1 0.1 1</specular><emissive>{glow} 1</emissive></material></visual>'
+    material = _textured(texture_path) if texture_path else \
+        f'<material><ambient>{rgb} 1</ambient><diffuse>{rgb} 1</diffuse>' \
+        f'<specular>0.1 0.1 0.1 1</specular><emissive>{glow} 1</emissive></material>'
+    body = f'<visual name="{name}_v"><pose>{pose} 0 0 0</pose>{geometry}{material}</visual>'
     if collision:
         body += f'<collision name="{name}_c"><pose>{pose} 0 0 0</pose>{geometry}</collision>'
     return body
@@ -42,7 +72,7 @@ def gate_sdf(name, gate, inner, bar, depth, color=ORANGE):
            f'<link name="link">{"".join(parts)}</link></model>'
 
 
-def scenery_sdf(gates, rng, count=14):
+def scenery_sdf(gates, rng, count=14, textures=None):
     """Kotak-kotak di luar lintasan supaya latar kamera tidak polos."""
     centers = np.array([g.center[:2] for g in gates])
     middle, reach = centers.mean(axis=0), np.ptp(centers, axis=0).max() / 2
@@ -52,14 +82,15 @@ def scenery_sdf(gates, rng, count=14):
         r = reach + rng.uniform(9, 18)
         size = rng.uniform([1, 1, 1], [4, 4, 5])
         color = rng.uniform(0.15, 0.75, 3)
+        path = textures[i % len(textures)] if textures else None
         x, y = middle + r * np.array([math.cos(angle), math.sin(angle)])
         out.append(f'<model name="scenery_{i}"><static>true</static>'
                    f'<pose>{x:.2f} {y:.2f} {size[2] / 2:.2f} 0 0 {rng.uniform(0, 3.14):.2f}</pose>'
-                   f'<link name="link">{_box("box", (0, 0, 0), size, color)}</link></model>')
+                   f'<link name="link">{_box("box", (0, 0, 0), size, color, texture_path=path)}</link></model>')
     return ''.join(out)
 
 
-def world_sdf(body, ground=(0.35, 0.4, 0.36), sky=(0.6, 0.75, 0.9), ambient=0.5, sun=0.9,
+def world_sdf(body, ground=GROUND, sky=(0.6, 0.75, 0.9), ambient=0.5, sun=0.9,
               sun_dir=(0.3, 0.5, -0.8), name='race'):
     g, s = (' '.join(f'{c:.3f}' for c in v) for v in (ground, sky))
     d = ' '.join(f'{v:.3f}' for v in sun_dir)
@@ -120,7 +151,17 @@ def main():
     track = load_track(args.track)
     body = ''.join(gate_sdf(f'gate_{i}', g, track.inner, track.bar, track.depth)
                    for i, g in enumerate(track.gates))
-    body += scenery_sdf(track.gates, np.random.default_rng(7))
+    folder = Path(args.output).resolve().parent / 'textures'
+    folder.mkdir(exist_ok=True)
+    rng = np.random.default_rng(3)
+    walls = []
+    for i in range(4):
+        walls.append(folder / f'wall_{i}.png')
+        # Abu-abu: kotak kecokelatan bertekstur terdeteksi YOLO sebagai gate
+        cv2.imwrite(str(walls[-1]), texture(rng, 512, np.full(3, rng.uniform(0.3, 0.7))))
+    cv2.imwrite(str(folder / 'floor.png'), texture(rng, 4096, GROUND))
+    body += floor_sdf(np.mean([g.center[:2] for g in track.gates], axis=0), folder / 'floor.png')
+    body += scenery_sdf(track.gates, np.random.default_rng(7), textures=walls)
     with open(args.output, 'w') as f:
         f.write(world_sdf(body))
     print(f'{args.output}: {len(track.gates)} gate')
