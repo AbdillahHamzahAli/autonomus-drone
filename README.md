@@ -92,7 +92,7 @@ smooth path through each one.
 
 ### How It Works
 
-![Data flow: Gazebo sends camera images to gate_detector, gate_mapper builds the gate map, racer sends setpoints to PX4, and PX4 drives the motors in Gazebo. The referee scores the race from the true pose.][how-it-works]
+![Data flow: Gazebo sends camera images to gate_detector, gate_mapper builds the gate map, racer sends setpoints to PX4, and PX4 drives the motors in Gazebo. With nav:=vio, OpenVINS estimates the drone pose from images and IMU and sends it to PX4. The referee scores the race from the true pose.][how-it-works]
 
 _Editable source: [`images/how-it-works.excalidraw`](images/how-it-works.excalidraw), open it at [excalidraw.com](https://excalidraw.com)._
 
@@ -222,6 +222,13 @@ The trained detector is included in `models/gate_pose.pt`, so no training is nee
 ./dronectl view     # optional: camera image with detections
 ```
 
+The track is chosen in both terminals, the position source only in `sim`. For example, the stacked gates without GPS:
+
+```sh
+./dronectl sim track:=stacked nav:=vio    # terminal 1
+./dronectl race track:=stacked            # terminal 2
+```
+
 To race again, stop `sim` with Ctrl+C and start it again, so the drone returns to the start.
 
 | `race` argument | Default | Meaning |
@@ -259,6 +266,7 @@ Fly one full race without a window and print the referee's result:
 
 ```sh
 ./dronectl trial track:=slalom speed:=4.0
+./dronectl trial track:=stacked nav:=vio
 TRIAL_TIMEOUT=150 ./dronectl trial laps:=3
 scripts/batch.sh 5 nav:=vio track:=slalom    # 5 races, one line each in runs/batch.tsv
 ```
@@ -300,6 +308,7 @@ nothing is labeled by hand. The random worlds include stacked gates.
 | `docker/` | image and container environment |
 | `sim/models/x500_racer` | PX4 x500 with a front camera |
 | `ws/src/drone_racing` | ROS 2 nodes, configuration, launch files, tests |
+| `scripts/` | automated trials, position error, and VIO replay |
 | `training/train.py` | YOLO training |
 | `models/gate_pose.pt` | trained detector |
 
