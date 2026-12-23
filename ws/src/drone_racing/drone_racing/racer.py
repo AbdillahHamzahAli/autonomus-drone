@@ -25,8 +25,8 @@ COMMIT_DISTANCE = 4.0   # sedekat ini, target tidak diganti lagi
 class Racer(Node):
     def __init__(self):
         super().__init__('racer')
-        self.v_max = self.declare_parameter('speed', 3.0).value
-        self.a_max = self.declare_parameter('max_accel', 5.0).value
+        self.v_max = self.declare_parameter('speed', 5.0).value
+        self.a_max = self.declare_parameter('max_accel', 6.0).value
         # Drone butuh waktu untuk miring, jadi percepatan dikirim sedikit lebih awal
         self.lead = self.declare_parameter('accel_lead', 0.2).value
         self.height = self.declare_parameter('takeoff_height', 1.8).value
