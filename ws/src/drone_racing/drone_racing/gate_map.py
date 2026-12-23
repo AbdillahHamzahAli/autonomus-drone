@@ -29,23 +29,25 @@ class _Entry:
 
 
 class GateMap:
-    def __init__(self, merge_distance=2.5, min_hits=4, drift=0.01):
-        self.merge_distance = merge_distance   # dua gate asli harus lebih jauh dari ini
+    def __init__(self, match_distance=2.5, merge_distance=1.5, min_hits=4, drift=0.01):
+        self.match_distance = match_distance   # pengamatan sejauh ini masih dianggap gate yang sama
+        self.merge_distance = merge_distance   # dua gate asli harus lebih jauh dari ini (gate bertumpuk: 2 m)
         self.min_hits = min_hits
         self.drift = drift                     # peta boleh ikut bergeser bersama drift EKF
         self.entries = {}
         self.next_id = 0
 
-    def update(self, observations, visible=lambda gate: False):
+    def update(self, observations, visible=lambda gate: False, overlap=lambda a, b: False):
         """Proses satu gambar.
 
         observations: daftar (Gate, kovarians 4x4, jarak kamera-gate).
         visible(gate): apakah gate ini seharusnya jelas terlihat di gambar yang sama.
+        overlap(a, b): apakah lubang kedua gate saling menindih di gambar yang sama.
         """
         seen = set()
         # Yang paling dekat dulu, karena paling akurat
         for gate, cov, distance in sorted(observations, key=lambda o: o[2]):
-            seen.add(self._observe(gate, cov, distance, seen))
+            seen.add(self._observe(gate, cov, distance, seen, overlap))
         for gate_id in list(self.entries):
             entry = self.entries[gate_id]
             if gate_id in seen:
@@ -56,12 +58,14 @@ class GateMap:
                     del self.entries[gate_id]
         self._merge_duplicates()
 
-    def _observe(self, gate, cov, distance, taken):
+    def _observe(self, gate, cov, distance, taken, overlap):
         z = np.array([*gate.center, gate.yaw])
         # Galat yang tidak tampak di piksel: sikap drone, waktu, kalibrasi
         noise = cov + np.diag([(0.03 + 0.015 * distance) ** 2] * 3 + [0.05 ** 2])
         match = self._closest(z[:3], noise, taken)
         if match is None:
+            if self._explained(_Entry(z, noise), taken, overlap):
+                return None
             self.entries[self.next_id] = _Entry(z, noise)
             self.next_id += 1
             return self.next_id - 1
@@ -98,6 +102,15 @@ class GateMap:
         entry.cov = posterior + np.diag(np.maximum(0.0, keep - np.diag(posterior)))
         return match
 
+    def _explained(self, new, taken, overlap):
+        """Gate yang terhalang (batang gate lain, lengan drone) terukur salah dan tampak seperti gate baru.
+
+        Tandanya: di arah yang sama sudah ada gate lain yang posisinya lebih akurat.
+        """
+        return any((gate_id in taken or entry.hits >= self.min_hits)
+                   and entry.position_sigma < new.position_sigma and overlap(entry.gate, new.gate)
+                   for gate_id, entry in self.entries.items())
+
     def _closest(self, center, noise, taken):
         best = None
         spread = math.sqrt(np.linalg.eigvalsh(noise[:3, :3])[-1])
@@ -105,7 +118,7 @@ class GateMap:
             if gate_id in taken:
                 continue
             d = np.linalg.norm(entry.state[:3] - center)
-            limit = self.merge_distance + min(1.5 * math.hypot(entry.position_sigma, spread), 2.5)
+            limit = self.match_distance + min(1.5 * math.hypot(entry.position_sigma, spread), 2.5)
             if d < limit and (best is None or d < best[0]):
                 best = (d, gate_id)
         return best and best[1]

@@ -6,6 +6,7 @@ from drone_racing.course import Course, crossing_offset
 from drone_racing.track import load_track
 
 GATES = dict(enumerate(load_track(Path(__file__).parents[1] / 'config' / 'track_oval.yaml').gates))
+STACKED = dict(enumerate(load_track(Path(__file__).parents[1] / 'config' / 'track_stacked.yaml').gates))
 START, EAST = np.array([0, 0, 1.8]), np.array([1.0, 0, 0])
 
 
@@ -41,3 +42,8 @@ def test_committed_target_is_kept_even_when_no_longer_in_front():
     behind_heading = -EAST
     ids = Course(6, 1).upcoming(GATES, GATES[0].center - [0.2, 0, 0], behind_heading, committed=0)
     assert ids[:2] == [0, 1]
+
+
+def test_stacked_gates_are_passed_on_separate_visits():
+    """Gate bawah dulu, lalu gate atas baru setelah memutar balik."""
+    assert Course(8, 1).upcoming(STACKED, START, EAST, count=8) == [0, 1, 2, 3, 4, 5, 6, 7]

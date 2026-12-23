@@ -77,6 +77,47 @@ def test_map_keeps_separate_gates_and_ignores_single_false_positive():
     assert len(gate_map.confirmed()) == 2
 
 
+@pytest.mark.parametrize('distance', [7.0, 18.0])
+def test_map_keeps_stacked_gates_separate(distance):
+    """Bingkai gate bertumpuk saling menempel, jadi pusatnya hanya berjarak 2 m."""
+    rng = np.random.default_rng(0)
+    pos, rot = camera_pose()
+    gates = [Gate(np.array([distance, 0, z]), 0.0) for z in (1.3, 3.3)]
+    gate_map = GateMap()
+    for _ in range(60):
+        observations = []
+        for gate in gates:
+            corners = CAMERA.project(gate.corners(1.5), pos, rot) + rng.normal(0, 1.0, (4, 2))
+            est = estimate_gate(corners, CAMERA, pos, rot, 1.5)
+            observations.append((est.gate, est.covariance, np.linalg.norm(est.gate.center - pos)))
+        gate_map.update(observations)
+    heights = sorted(gate.center[2] for gate in gate_map.confirmed().values())
+    assert len(heights) == 2 and np.allclose(heights, [1.3, 3.3], atol=0.3)
+
+
+def far_view(x, y, sigma):
+    return Gate(np.array([x, y, 2.0]), 0.0), np.diag([sigma, 0.1, 0.1, 0.1]) ** 2, x
+
+
+@pytest.mark.parametrize('overlap, expected', [(True, 1), (False, 2)])
+def test_occluded_gate_is_not_mapped_twice(overlap, expected):
+    """Kasus nyata: batang gate dekat membelah gate jauh, YOLO melihatnya sebagai dua gate."""
+    gate_map = GateMap()
+    for _ in range(6):
+        gate_map.update([far_view(17.5, 0, 1.0), far_view(23.5, 0, 2.0)], overlap=lambda a, b: overlap)
+    assert len(gate_map.entries) == expected
+
+
+def test_accurate_view_beats_wrong_far_estimate():
+    """Perkiraan awal yang buruk tidak boleh menghalangi gate asli yang kemudian terukur akurat."""
+    gate_map = GateMap()
+    for _ in range(6):
+        gate_map.update([far_view(24.0, 0, 1.5)], overlap=lambda a, b: True)
+    for _ in range(6):
+        gate_map.update([far_view(9.0, 0, 0.1)], overlap=lambda a, b: True)
+    assert any(abs(g.center[0] - 9.0) < 0.2 for g in gate_map.confirmed().values())
+
+
 def test_close_view_corrects_biased_far_view():
     """Kasus nyata di lintasan slalom: ratusan pengamatan jauh yang bias tidak boleh mengunci peta."""
     gate_map = GateMap()
