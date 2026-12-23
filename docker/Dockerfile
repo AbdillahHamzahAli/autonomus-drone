@@ -50,3 +50,22 @@ RUN mkdir -p /opt/px4_ros/src \
 RUN python3 -m venv --system-site-packages /opt/yolo \
  && /opt/yolo/bin/pip install --no-cache-dir "numpy==1.26.4" "opencv-python==4.11.0.86" ultralytics==8.4.253 \
  && /opt/yolo/bin/python -c "import cv2, numpy, torch, ultralytics; print(torch.__version__)"
+
+# OpenVINS (odometri kamera + IMU). Resminya hanya sampai Humble: di Jazzy header *.h ini sudah menjadi *.hpp.
+# Perubahan kedua (VioManager.h): aslinya odometri baru terbit setelah drone bergerak, padahal PX4 butuh posisi
+# untuk lepas landas.
+ARG OPENVINS_COMMIT=69488123ed9362dd44b6f28e7f4680abbff1442b
+RUN apt-get update && apt-get install -y --no-install-recommends libceres-dev \
+      libboost-date-time-dev libboost-filesystem-dev libboost-system-dev libboost-thread-dev \
+ && rm -rf /var/lib/apt/lists/* \
+ && git clone -q https://github.com/rpng/open_vins.git /opt/openvins/src/open_vins \
+ && cd /opt/openvins && git -C src/open_vins checkout -q ${OPENVINS_COMMIT} \
+ && sed -i -E 's#<((tf2_geometry_msgs|image_transport|cv_bridge)/[a-z0-9_]+)\.h>#<\1.hpp>#' \
+      src/open_vins/ov_msckf/src/ros/ROS2Visualizer.h src/open_vins/ov_msckf/src/ros/ROSVisualizerHelper.h \
+ && sed -i 's/return is_initialized_vio && timelastupdate != -1;/return is_initialized_vio;/' \
+      src/open_vins/ov_msckf/src/core/VioManager.h \
+ && grep -q 'return is_initialized_vio;' src/open_vins/ov_msckf/src/core/VioManager.h \
+ && source /opt/ros/jazzy/setup.bash \
+ && MAKEFLAGS=-j${JOBS} colcon build --executor sequential --packages-select ov_core ov_init ov_msckf \
+      --cmake-args -DCMAKE_BUILD_TYPE=Release \
+ && rm -rf build log

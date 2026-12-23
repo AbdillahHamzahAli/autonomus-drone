@@ -1,6 +1,7 @@
 # Environment untuk semua shell di container
 source /opt/ros/jazzy/setup.bash
 [[ -f /opt/px4_ros/install/setup.bash ]] && source /opt/px4_ros/install/setup.bash
+[[ -f /opt/openvins/install/setup.bash ]] && source /opt/openvins/install/setup.bash
 [[ -f /project/ws/install/setup.bash ]] && source /project/ws/install/setup.bash
 
 export PX4_DIR=/opt/PX4-Autopilot
