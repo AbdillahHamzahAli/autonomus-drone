@@ -54,7 +54,8 @@ start() {
 run() {
   local flags=()
   if [[ ! -t 0 || ! -t 1 ]]; then flags=(-T); fi
-  "${compose[@]}" exec "${flags[@]}" ${TRIAL_TIMEOUT:+-e TRIAL_TIMEOUT} ${TRIAL_LOGGER:+-e TRIAL_LOGGER} drone bash /drone-config/entrypoint.sh "$@"
+  "${compose[@]}" exec "${flags[@]}" ${TRIAL_TIMEOUT:+-e TRIAL_TIMEOUT} ${TRIAL_LOGGER:+-e TRIAL_LOGGER} \
+    ${TRIAL_BAG:+-e TRIAL_BAG} ${TRIAL_DIR:+-e TRIAL_DIR} drone bash /drone-config/entrypoint.sh "$@"
 }
 
 cmd="${1:-help}"
