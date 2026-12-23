@@ -48,8 +48,8 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('track', default_value='oval'),
         DeclareLaunchArgument('vision', default_value='true', description='false = posisi gate dari file'),
-        DeclareLaunchArgument('speed', default_value='3.0', description='m/s'),
-        DeclareLaunchArgument('max_accel', default_value='5.0', description='m/s^2'),
+        DeclareLaunchArgument('speed', default_value='5.0', description='m/s'),
+        DeclareLaunchArgument('max_accel', default_value='6.0', description='m/s^2'),
         DeclareLaunchArgument('laps', default_value='1'),
         DeclareLaunchArgument('weights', default_value=f'{PROJECT}/models/gate_pose.pt'),
         DeclareLaunchArgument('report', default_value='', description='simpan hasil wasit ke file JSON'),

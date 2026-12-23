@@ -101,21 +101,28 @@ _Editable source: [`images/how-it-works.excalidraw`](images/how-it-works.excalid
 
 ### Results
 
-Camera-only flights, scored by the referee (22 December 2026):
+Camera-only flights with the laptop on AC power, scored by the referee (23 December 2026):
 
-| Track | `speed` (m/s) | `max_accel` (m/s²) | Runs | Gates passed | Smallest clearance |
-|---|---|---|---|---|---|
-| oval | 3 | 5 | 1 | 6/6 | 0.24 m |
-| oval, 2 laps | 4 | 5 | 1 | 12/12 | 0.19 m |
-| oval | 5 | 6 | 1 | 6/6 | 0.12 m |
-| oval | 7 | 8 | 1 | 6/6 | **-0.07 m** |
-| slalom | 3 | 5 | 1 | 7/7 | 0.30 m |
-| slalom | 4 | 5 | 3 | 21/21 | 0.18 m |
-| slalom | 5 | 6 | 1 | 7/7 | 0.19 m |
-| slalom | 7 | 8 | 1 | 7/7 | 0.12 m |
+| Track | `speed` (m/s) | `max_accel` (m/s²) | Runs | Gates passed | Median time (s) | Smallest clearance |
+|---|---|---|---|---|---|---|
+| oval | 3 | 5 | 1 | 6/6 | 13.9 | 0.25 m |
+| **oval** | **5** | **6** | **5** | **30/30** | **8.7** | **0.14 m** |
+| **oval, 3 laps** | **5** | **6** | **2** | **36/36** | **34.8** | **0.16 m** |
+| oval | 6 | 6 | 5 | 30/30 | 8.9 | 0.10 m |
+| oval | 7 | 8 | 1 | 6/6 | 7.3 | **-0.05 m** |
+| oval | 9 | 10 | 1 | **5/6** | - | - |
+| slalom | 3 | 5 | 1 | 7/7 | 18.3 | 0.31 m |
+| **slalom** | **5** | **6** | **5** | **35/35** | **13.4** | **0.18 m** |
+| slalom | 6 | 6 | 5 | 35/35 | 13.2 | 0.16 m |
+| slalom | 7 | 8 | 1 | 7/7 | 11.0 | 0.07 m |
+| slalom | 9 | 10 | 1 | 7/7 | 9.3 | 0.04 m |
 
-Clearance is the estimated gap between the propeller tips and the gate frame. A negative value means the drone
-probably touched it, so 5 m/s is the recommended limit.
+The time runs from the first gate to the last. Clearance is the estimated gap between the propeller tips and the gate
+frame. A negative value means that the drone probably touched it.
+
+The default is `speed` 5 and `max_accel` 6 (bold rows). On both tracks, all of its runs kept at least 0.14 m of
+clearance. With `speed` 6, the drone was not measurably faster and came closer to the frames. `max_accel` affects the
+clearance more than `speed` does.
 
 The detector reaches a corner mAP50 of 0.974 on 240 images from worlds it was not trained on, and takes 11-13 ms per
 image on an RTX 3050 Laptop GPU.
@@ -196,8 +203,8 @@ To race again, stop `sim` with Ctrl+C and start it again, so the drone returns t
 
 | `race` argument | Default | Meaning |
 |---|---|---|
-| `speed:=4.0` | `3.0` | cruise speed, m/s |
-| `max_accel:=6.0` | `5.0` | acceleration limit of the path, m/s² |
+| `speed:=3.0` | `5.0` | cruise speed, m/s |
+| `max_accel:=5.0` | `6.0` | acceleration limit of the path, m/s² |
 | `laps:=2` | `1` | number of laps |
 | `track:=slalom` | `oval` | track; pass the same value to `sim` |
 | `vision:=false` | `true` | read gate positions from the track file, for debugging |
