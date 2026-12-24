@@ -1,17 +1,14 @@
 import math
 from pathlib import Path
-import xml.etree.ElementTree as ET
 
 import numpy as np
 import pytest
-import yaml
 
 from drone_racing.gate_map import GateMap
 from drone_racing.gate_pose import estimate_gate, load_camera
 from drone_racing.geometry import matrix_to_quat, px4_quat_to_enu_matrix, quat_to_matrix, wrap
 from drone_racing.track import Gate
 
-ROOT = Path(__file__).parents[4]
 CONFIG = Path(__file__).parents[1] / 'config' / 'camera.yaml'
 CAMERA = load_camera(CONFIG)
 
@@ -20,16 +17,6 @@ def camera_pose(yaw=0.0, pitch=0.0):
     cy, sy, cp, sp = math.cos(yaw), math.sin(yaw), math.cos(pitch), math.sin(pitch)
     rot = np.array([[cy, -sy, 0], [sy, cy, 0], [0, 0, 1]]) @ np.array([[cp, 0, sp], [0, 1, 0], [-sp, 0, cp]])
     return CAMERA.pose_in_world(np.array([0, 0, 2.0]), rot)
-
-
-def test_camera_config_matches_model():
-    cfg = yaml.safe_load(CONFIG.read_text())
-    link = ET.parse(ROOT / 'sim/models/x500_racer/model.sdf').find('.//link[@name="camera_link"]')
-    pose = [float(v) for v in link.find('pose').text.split()]
-    assert pose[:3] == cfg['position'] and pose[4] == -cfg['pitch_up']
-    cam = link.find('.//camera')
-    assert float(cam.find('horizontal_fov').text) == cfg['hfov']
-    assert int(cam.find('image/width').text) == cfg['width'] and int(cam.find('image/height').text) == cfg['height']
 
 
 def test_projection_directions():

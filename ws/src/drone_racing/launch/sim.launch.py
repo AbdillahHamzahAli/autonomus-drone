@@ -8,6 +8,9 @@ from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction
 from launch.event_handlers import OnProcessExit
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+import yaml
+
+from drone_racing import drone
 
 PROJECT = Path(os.environ.get('PROJECT_DIR', '/project'))
 PX4_BUILD = Path(os.environ.get('PX4_BUILD', '/opt/PX4-Autopilot/build/px4_sitl_default'))
@@ -16,8 +19,9 @@ PX4_ENV = {
     'PX4_GZ_STANDALONE': '1',
     'PX4_GZ_WORLD': 'race',
     'PX4_GZ_MODELS': str(PROJECT / 'sim/models'),
-    'PX4_SIM_MODEL': 'gz_x500_racer',
-    'PX4_SYS_AUTOSTART': '4001',           # airframe x500
+    'PX4_SIM_MODEL': f'gz_{drone.MODEL}',
+    'PX4_SYS_AUTOSTART': '4001',           # airframe x500 sebagai dasar, ditimpa oleh drone.px4_params()
+    'PX4_GZ_FOLLOW_OFFSET_X': '-0.9', 'PX4_GZ_FOLLOW_OFFSET_Y': '-0.9', 'PX4_GZ_FOLLOW_OFFSET_Z': '0.8',
     'PX4_PARAM_UXRCE_DDS_SYNCT': '0',      # timestamp PX4 = waktu simulasi, sama dengan gambar kamera
     'PX4_PARAM_NAV_DLL_ACT': '0',          # boleh terbang tanpa ground station
     'PX4_PARAM_SENS_GPS0_DELAY': '0',      # GPS simulasi tidak terlambat (bawaan PX4: 110 ms)
@@ -69,13 +73,15 @@ def setup(context):
     make_world = ExecuteProcess(
         cmd=['ros2', 'run', 'drone_racing', 'make_world', str(track_file), str(world)], output='screen')
 
-    rootfs = Path.home() / 'px4_rootfs'
+    drone.write_model(PROJECT / 'sim/models', yaml.safe_load((config / 'camera.yaml').read_text()))
+    # Folder sendiri: parameter yang tersimpan hanya cocok untuk drone ini
+    rootfs = Path.home() / f'px4_{drone.MODEL}'
     rootfs.mkdir(exist_ok=True)
     gazebo = ExecuteProcess(cmd=['gz', 'sim', '-r', '-s', '-v1', str(world)], output='screen', on_exit=Shutdown())
     px4 = ExecuteProcess(
         cmd=[str(PX4_BUILD / 'bin/px4'), '-d', '-w', str(rootfs), '-s', 'etc/init.d-posix/rcS',
              str(PX4_BUILD / 'etc')],
-        additional_env={**PX4_ENV, **NAV_MODES[nav]}, output='screen', on_exit=Shutdown())
+        additional_env={**PX4_ENV, **drone.px4_params(), **NAV_MODES[nav]}, output='screen', on_exit=Shutdown())
     running = [gazebo, px4]
     if not headless:
         running.append(ExecuteProcess(cmd=['gz', 'sim', '-g', '-v1'], output='log'))

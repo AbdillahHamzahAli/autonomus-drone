@@ -6,11 +6,11 @@ import numpy as np
 from px4_msgs.msg import SensorCombined
 import yaml
 
+from drone_racing.drone import model_sdf
 from drone_racing.gate_pose import load_camera
 from drone_racing.geometry import matrix_to_quat, ned_enu, px4_quat_to_enu_matrix, yaw_matrix
 from drone_racing.vio_bridge import heading, to_imu, to_px4
 
-ROOT = Path(__file__).parents[4]
 CONFIG = Path(__file__).parents[1] / 'config'
 
 
@@ -76,7 +76,7 @@ def test_start_heading_becomes_east():
 
 def test_ground_truth_does_not_reach_px4():
     """GZBridge meneruskan /model/<nama>/odometry_with_covariance ke EKF2 sebagai external vision."""
-    model = ET.parse(ROOT / 'sim/models/x500_racer/model.sdf')
+    model = ET.fromstring(model_sdf(yaml.safe_load((CONFIG / 'camera.yaml').read_text())))
     for plugin in model.iterfind('.//plugin[@name="gz::sim::systems::OdometryPublisher"]'):
         topic = plugin.findtext('odom_covariance_topic')
         assert topic and not topic.endswith('/odometry_with_covariance')

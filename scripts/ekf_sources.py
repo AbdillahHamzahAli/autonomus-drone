@@ -8,10 +8,12 @@ import sys
 
 from pyulog import ULog
 
+from drone_racing.drone import MODEL
+
 FLAGS = ('cs_gnss_pos', 'cs_gnss_vel', 'cs_gps_hgt', 'cs_baro_hgt', 'cs_mag_hdg', 'cs_mag_3d', 'cs_mag',
          'cs_ev_pos', 'cs_ev_vel', 'cs_ev_hgt', 'cs_ev_yaw', 'cs_inertial_dead_reckoning')
 
-path = sys.argv[1] if len(sys.argv) > 1 else max((Path.home() / 'px4_rootfs/log').rglob('*.ulg'))
+path = sys.argv[1] if len(sys.argv) > 1 else max((Path.home() / f'px4_{MODEL}/log').rglob('*.ulg'))
 data = ULog(str(path), ['estimator_status_flags']).get_dataset('estimator_status_flags').data
 air = data['cs_in_air'] > 0
 print(path, f'- {air.sum()} sampel di udara')
