@@ -120,13 +120,13 @@
       "updated": 1797944541140,
       "link": null,
       "locked": false,
-      "text": "x500 drone\nfront camera\ngates",
+      "text": "racing drone\nfront camera\ngates",
       "fontSize": 20,
       "fontFamily": 5,
       "textAlign": "center",
       "verticalAlign": "top",
       "containerId": null,
-      "originalText": "x500 drone\nfront camera\ngates",
+      "originalText": "racing drone\nfront camera\ngates",
       "autoResize": true,
       "lineHeight": 1.25
     },
@@ -790,7 +790,7 @@
       },
       "endBinding": {
         "elementId": "detector",
-        "focus": 0.0,
+        "focus": 0,
         "gap": 4
       },
       "startArrowhead": null,
@@ -876,12 +876,12 @@
       "lastCommittedPoint": null,
       "startBinding": {
         "elementId": "detector",
-        "focus": 0.0,
+        "focus": 0,
         "gap": 4
       },
       "endBinding": {
         "elementId": "mapper",
-        "focus": 0.0,
+        "focus": 0,
         "gap": 4
       },
       "startArrowhead": null,
@@ -967,12 +967,12 @@
       "lastCommittedPoint": null,
       "startBinding": {
         "elementId": "mapper",
-        "focus": 0.0,
+        "focus": 0,
         "gap": 4
       },
       "endBinding": {
         "elementId": "racer",
-        "focus": 0.0,
+        "focus": 0,
         "gap": 4
       },
       "startArrowhead": null,
@@ -1063,7 +1063,7 @@
       },
       "endBinding": {
         "elementId": "detector",
-        "focus": 0.0,
+        "focus": 0,
         "gap": 4
       },
       "startArrowhead": null,
@@ -1331,7 +1331,7 @@
       "lastCommittedPoint": null,
       "startBinding": {
         "elementId": "px4",
-        "focus": 0.0,
+        "focus": 0,
         "gap": 4
       },
       "endBinding": {
@@ -1427,7 +1427,7 @@
       },
       "endBinding": {
         "elementId": "referee",
-        "focus": 0.0,
+        "focus": 0,
         "gap": 4
       },
       "startArrowhead": null,
@@ -1641,7 +1641,7 @@
       },
       "endBinding": {
         "elementId": "vio",
-        "focus": 0.0,
+        "focus": 0,
         "gap": 4
       },
       "startArrowhead": null,

@@ -2,9 +2,9 @@
 # Turunan dari config/camera.yaml (dicek oleh test)
 cam0:
   T_imu_cam:   # rotasi optik kamera -> badan (FLU) dan posisi kamera di badan
-    - [0.0, 0.173616, 0.984813, 0.16]
+    - [0.0, 0.173616, 0.984813, 0.10]
     - [-1.0, 0.0, 0.0, 0.0]
-    - [0.0, -0.984813, 0.173616, 0.02]
+    - [0.0, -0.984813, 0.173616, 0.012]
     - [0.0, 0.0, 0.0, 1.0]
   timeshift_cam_imu: 0.004   # PX4 mencap waktu IMU satu langkah simulasi setelah diukur
   cam_overlaps: []

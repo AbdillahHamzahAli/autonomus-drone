@@ -8,12 +8,10 @@ from rclpy.node import Node
 from std_msgs.msg import Empty, String
 
 from .course import crossing_offset
+from .drone import BASE_HEIGHT, BODY_HALF_HEIGHT, BODY_HALF_WIDTH
 from .geometry import quat_to_matrix
 from .messages import LATCHED
 from .track import load_track
-
-BODY_HALF_WIDTH = 0.36   # rotor x500: 0.174 m + jari-jari baling-baling, sedikit pembulatan
-BODY_HALF_HEIGHT = 0.15
 
 
 class Referee(Node):
@@ -33,8 +31,8 @@ class Referee(Node):
 
     def on_pose(self, msg):
         p, q = msg.pose.pose.position, msg.pose.pose.orientation
-        # Titik asal model ada di permukaan tanah; badan drone 0.24 m di atasnya
-        pos = np.array([p.x, p.y, p.z]) + quat_to_matrix([q.w, q.x, q.y, q.z]) @ [0, 0, 0.24]
+        # Titik asal model ada di permukaan tanah; badan drone sedikit di atasnya
+        pos = np.array([p.x, p.y, p.z]) + quat_to_matrix([q.w, q.x, q.y, q.z]) @ [0, 0, BASE_HEIGHT]
         t = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
         v = msg.twist.twist.linear
         self.top_speed = max(self.top_speed, float(np.linalg.norm([v.x, v.y, v.z])))

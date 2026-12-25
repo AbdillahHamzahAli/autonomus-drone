@@ -1,5 +1,5 @@
 %YAML:1.0
-# Derau IMU Gazebo (x500_base) kira-kira 5.5e-5 rad/s/sqrt(Hz) dan 4e-4 m/s^2/sqrt(Hz).
+# Derau IMU Gazebo (drone.py) kira-kira 5.5e-5 rad/s/sqrt(Hz) dan 4e-4 m/s^2/sqrt(Hz).
 # Nilai di sini sengaja lebih besar supaya filter tidak terlalu percaya diri.
 imu0:
   T_i_b:

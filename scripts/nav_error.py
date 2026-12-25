@@ -12,9 +12,8 @@ from rclpy.serialization import deserialize_message
 import rosbag2_py
 from rosidl_runtime_py.utilities import get_message
 
+from drone_racing.drone import BASE_HEIGHT
 from drone_racing.geometry import ned_enu, px4_quat_to_enu_matrix, quat_to_matrix
-
-BODY_HEIGHT = 0.24   # titik asal model Gazebo ada di tanah, badan drone di atasnya
 
 
 def read_bag(path, topics):
@@ -42,8 +41,8 @@ def pose_of(topic, msg):
     t = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
     p, q = msg.pose.pose.position, msg.pose.pose.orientation
     R = quat_to_matrix([q.w, q.x, q.y, q.z])
-    pos = np.array([p.x, p.y, p.z])
-    return t, pos + R @ [0, 0, BODY_HEIGHT] if topic == '/ground_truth' else pos, R
+    pos = np.array([p.x, p.y, p.z])   # titik asal model Gazebo ada di tanah, badan drone di atasnya
+    return t, pos + R @ [0, 0, BASE_HEIGHT] if topic == '/ground_truth' else pos, R
 
 
 def load_poses(path):

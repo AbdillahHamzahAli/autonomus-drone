@@ -77,10 +77,10 @@
 <!-- ABOUT THE PROJECT -->
 ## About The Project
 
-![Left: the drone flying the oval track. Right: its camera with the detected gate corners][demo]
+![Left: the drone flying the oval track, seen from behind. Right: its camera with the detected gate corners][demo]
 
-_A camera-only flight at `speed:=4.0`. Left: observer view, with the flown path drawn on top.
-Right: the drone's camera with the gate corners found by YOLO._
+_A race at `speed:=8.0 max_accel:=8.0` without GPS (`nav:=vio`). Left: the recorded flight replayed with a camera behind the
+drone, and a map of the flown path. Right: the drone's camera with the gate corners found by YOLO._
 
 The drone is **not told where the gates are**. It only knows how many gates a lap has and how large the
 opening is (1.5 m). It takes off, finds the gates with its camera, builds a map of them while flying, and plans a
@@ -101,50 +101,62 @@ _Editable source: [`images/how-it-works.excalidraw`](images/how-it-works.excalid
   With `nav:=vio` it uses only the camera and the IMU, see [Flying Without GPS](#flying-without-gps).
 - **The referee** uses the true position from Gazebo, which the flight system never sees.
 
+### The Drone
+
+![The racing drone from four angles][drone]
+
+A 5-inch racing quadcopter built for this project. Its looks come from `sim/meshes/racing-fpv-drone.glb`. Its mass, motors,
+PX4 settings, and the body size used by the referee come from the parts table in
+`ws/src/drone_racing/drone_racing/drone.py`.
+
+| | |
+|---|---|
+| Mass | 0.64 kg, including a 6S battery and a computer for the detector |
+| Motor to motor | 220 mm diagonal, 5-inch propellers |
+| Thrust-to-weight ratio | 8.5, from a bench test of a 2207 1950KV motor on 6S |
+| Camera | 640 × 480 at 30 Hz, 100° wide, tilted up 10° |
+
+The part masses and the propeller torque are estimates, not measurements of a real drone. The simulated camera sits 4 cm in
+front of the lens of the 3D model, so that the propellers stay out of the image.
+
 ### Results
 
-Camera-only flights with the laptop on AC power, scored by the referee (23 December 2026):
+Races flown with camera-based gate detection and scored by the referee (24 December 2026), at the default `speed` 5 and
+`max_accel` 6:
 
-| Track | `speed` (m/s) | `max_accel` (m/s²) | Runs | Gates passed | Median time (s) | Smallest clearance |
-|---|---|---|---|---|---|---|
-| oval | 3 | 5 | 1 | 6/6 | 13.9 | 0.25 m |
-| **oval** | **5** | **6** | **5** | **30/30** | **8.7** | **0.14 m** |
-| **oval, 3 laps** | **5** | **6** | **2** | **36/36** | **34.8** | **0.16 m** |
-| oval | 6 | 6 | 5 | 30/30 | 8.9 | 0.10 m |
-| oval | 7 | 8 | 1 | 6/6 | 7.3 | **-0.05 m** |
-| oval | 9 | 10 | 1 | **5/6** | - | - |
-| slalom | 3 | 5 | 1 | 7/7 | 18.3 | 0.31 m |
-| **slalom** | **5** | **6** | **5** | **35/35** | **13.4** | **0.18 m** |
-| slalom | 6 | 6 | 5 | 35/35 | 13.2 | 0.16 m |
-| slalom | 7 | 8 | 1 | 7/7 | 11.0 | 0.07 m |
-| slalom | 9 | 10 | 1 | 7/7 | 9.3 | 0.04 m |
+| Track | Position source | Runs | Gates passed | Median time (s) | Smallest clearance |
+|---|---|---|---|---|---|
+| oval | GPS | 3 | 18/18 | 9.3 | 0.38 m |
+| oval, 3 laps | GPS | 1 | 18/18 | 33.8 | 0.37 m |
+| slalom | GPS | 3 | 21/21 | 12.7 | 0.40 m |
+| stacked | GPS | 3 | 24/24 | 19.8 | 0.27 m |
+| oval | camera + IMU | 4 | 24/24 | 9.5 | 0.29 m |
+| oval, 3 laps | camera + IMU | 1 | 18/18 | 33.5 | 0.33 m |
+| oval, 8 laps | camera + IMU | 1 | 48/48 | 96.8 | 0.27 m |
+| slalom | camera + IMU | 3 | 21/21 | 12.7 | 0.43 m |
+| stacked | camera + IMU | 3 | 24/24 | 19.5 | 0.32 m |
 
 The time runs from the first gate to the last. Clearance is the estimated gap between the propeller tips and the gate
-frame. A negative value means that the drone probably touched it.
+frame.
 
-The default is `speed` 5 and `max_accel` 6 (bold rows). On both tracks, all of its runs kept at least 0.14 m of
-clearance. With `speed` 6, the drone was not measurably faster and came closer to the frames. `max_accel` affects the
-clearance more than `speed` does.
+These runs were flown before the 3D model and the faster tilt response were added. With both, one run per track and
+position source passed all 42 gates, with a smallest clearance of 0.35 m.
 
-The table above was measured before the stacked track and its retrained detector were added. The current version was
-flown at the default settings on all three tracks:
+The highest speed at which the drone passed five races in a row without touching a gate, with `max_accel` set to the same
+number as `speed`:
 
-| Track | Runs | Gates passed | Median time (s) | Smallest clearance |
-|---|---|---|---|---|
-| stacked | 10 | 80/80 | 18.8 | 0.12 m |
-| stacked, 2 laps | 2 | 32/32 | 41.1 | 0.20 m |
-| slalom | 5 | 35/35 | 13.1 | 0.23 m |
-| oval | 3 | 18/18 | 9.3 | 0.19 m |
+| Track | Position source | `speed` (m/s) | Real top speed (m/s) | Median time (s) | Smallest clearance |
+|---|---|---|---|---|---|
+| oval | GPS | 10 | 7.7 | 7.3 | 0.24 m |
+| oval | camera + IMU | 10 | 9.0 | 7.3 | 0.04 m |
+| slalom | GPS | 11 | 9.9 | 9.0 | 0.25 m |
+| slalom | camera + IMU | 11 | 10.8 | 9.1 | 0.18 m |
+| stacked | GPS | 11 | 8.7 | 14.9 | 0.12 m |
+| stacked | camera + IMU | 11 | 9.0 | 14.3 | 0.11 m |
 
-With `nav:=vio` (camera and IMU only) at the default settings:
-
-| Track | Runs | Gates passed | Median time (s) | Smallest clearance |
-|---|---|---|---|---|
-| oval | 6 | 36/36 | 9.4 | 0.07 m |
-| oval, 3 laps | 2 | 36/36 | 35.0 | 0.09 m |
-| oval, 8 laps | 1 | 48/48 | 100.8 | 0.08 m |
-| slalom | 6 | 42/42 | 13.2 | 0.15 m |
-| stacked | 2 | 16/16 | 19.7 | 0.16 m |
+One step (1 m/s) faster, at least one of up to five races failed on every track, with GPS as well as with camera and IMU.
+The accelerometer logs of the 30 races in this table show no collisions. The motors never used more than 20% of their
+thrust. The limit is how closely the drone follows its path: it reaches the requested acceleration about 0.2 s late.
 
 On images from worlds it was not trained on, the detector reaches a corner mAP50 of 0.973 on 240 images of separate
 gates and 0.984 on 120 images that include stacked gates. It takes 11-13 ms per
@@ -254,11 +266,11 @@ Run `./dronectl help` for all commands. The command-line output is in Indonesian
 | `vio` | camera and IMU, combined by [OpenVINS](https://github.com/rpng/open_vins) |
 | `shadow` | same as `gps`, with OpenVINS running alongside so its drift can be measured |
 
-The VIO position slowly drifts: up to 0.4 m in one to three laps and 1.9 m over 8 laps (448 m). The drone still
+The VIO position slowly drifts: up to 0.3 m in one to three laps and 0.9 m over 8 laps (448 m). The drone still
 passes the gates because it keeps measuring them, so the gate map drifts along with its own position.
 
 If VIO stops during a race, the drone brakes and lands. Without any position source it still slides sideways, and in a
-test it touched the ground at about 3 m/s.
+test it touched the ground at about 4.5 m/s.
 
 ### Automated Trials
 
@@ -306,7 +318,8 @@ nothing is labeled by hand. The random worlds include stacked gates.
 |---|---|
 | `dronectl` | launcher for every command |
 | `docker/` | image and container environment |
-| `sim/models/x500_racer` | PX4 x500 with a front camera |
+| `ws/src/drone_racing/drone_racing/drone.py` | the drone's parts, motors, and PX4 tuning |
+| `sim/meshes/` | 3D model of the drone |
 | `ws/src/drone_racing` | ROS 2 nodes, configuration, launch files, tests |
 | `scripts/` | automated trials, position error, and VIO replay |
 | `training/train.py` | YOLO training |
@@ -315,7 +328,10 @@ nothing is labeled by hand. The random worlds include stacked gates.
 ### Technical Notes
 
 - All code uses ENU coordinates. PX4's NED frame only appears when messages are exchanged with PX4.
-- `config/camera.yaml` must match `sim/models/x500_racer/model.sdf`. A test checks this.
+- `sim` writes the Gazebo model to `sim/models/racer5` from `drone.py` and `config/camera.yaml`. Edit those two files, not
+  the model.
+- The 3D model is a single mesh. `drone_mesh.py` cuts it into the body and four propellers so that the propellers can spin.
+  The cut positions are measured for this file, so another 3D model needs its own values.
 - OpenVINS officially supports ROS 2 only up to Humble. `docker/Dockerfile` patches it for Jazzy, and also makes it
   publish its position before the drone first moves, because PX4 needs a position to take off.
 - PX4 reads `/model/<name>/odometry_with_covariance` from Gazebo as external vision. The referee's odometry plugin
@@ -395,7 +411,10 @@ Project Link: [https://github.com/AbdillahHamzahAli/autonomus-drone](https://git
 <!-- ACKNOWLEDGMENTS -->
 ## Acknowledgments
 
-* [PX4-gazebo-models](https://github.com/PX4/PX4-gazebo-models), the source of the x500 model
+* [PX4-gazebo-models](https://github.com/PX4/PX4-gazebo-models), the source of the simulated sensor noise
+* [Racing FPV Drone](https://mint.gg/free-3d-models/racing-fpv-drone) by Mint, the 3D model of the drone (CC0 1.0)
+* [Skystars Koko 2207 test](https://www.firstquadcopter.com/reviews/skystars-koko-2207-1950kv-review/), the source of the
+  motor thrust and speed
 * [Micro XRCE-DDS Agent](https://github.com/eProsima/Micro-XRCE-DDS-Agent), the bridge between PX4 and ROS 2
 * [Autonomous Drone Racing: A Survey](https://arxiv.org/abs/2301.01755)
 * [Best-README-Template](https://github.com/othneildrew/Best-README-Template)
@@ -415,8 +434,9 @@ Project Link: [https://github.com/AbdillahHamzahAli/autonomus-drone](https://git
 [issues-url]: https://github.com/AbdillahHamzahAli/autonomus-drone/issues
 [license-shield]: https://img.shields.io/github/license/AbdillahHamzahAli/autonomus-drone.svg?style=for-the-badge
 [license-url]: https://github.com/AbdillahHamzahAli/autonomus-drone/blob/main/LICENSE
-[demo]: images/demo.gif
+[demo]: images/demo.webp
 [how-it-works]: images/how-it-works.png
+[drone]: images/drone.png
 [ROS2-shield]: https://img.shields.io/badge/ROS_2_Jazzy-22314E?style=for-the-badge&logo=ros&logoColor=white
 [ROS2-url]: https://docs.ros.org/en/jazzy/
 [Gazebo-shield]: https://img.shields.io/badge/Gazebo_Harmonic-F58113?style=for-the-badge&logo=gazebo&logoColor=white
