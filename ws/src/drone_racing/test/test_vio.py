@@ -76,7 +76,7 @@ def test_start_heading_becomes_east():
 
 def test_ground_truth_does_not_reach_px4():
     """GZBridge meneruskan /model/<nama>/odometry_with_covariance ke EKF2 sebagai external vision."""
-    model = ET.fromstring(model_sdf(yaml.safe_load((CONFIG / 'camera.yaml').read_text())))
+    model = ET.fromstring(model_sdf(yaml.safe_load((CONFIG / 'camera.yaml').read_text()), ''))
     for plugin in model.iterfind('.//plugin[@name="gz::sim::systems::OdometryPublisher"]'):
         topic = plugin.findtext('odom_covariance_topic')
         assert topic and not topic.endswith('/odometry_with_covariance')

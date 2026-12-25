@@ -105,8 +105,9 @@ _Editable source: [`images/how-it-works.excalidraw`](images/how-it-works.excalid
 
 ![The racing drone from four angles][drone]
 
-A 5-inch racing quadcopter built for this project. The model, the PX4 settings, and the body size used by the referee all
-come from the parts table in `ws/src/drone_racing/drone_racing/drone.py`.
+A 5-inch racing quadcopter built for this project. Its looks come from `sim/meshes/racing-fpv-drone.glb`. Its mass, motors,
+PX4 settings, and the body size used by the referee come from the parts table in
+`ws/src/drone_racing/drone_racing/drone.py`.
 
 | | |
 |---|---|
@@ -115,7 +116,8 @@ come from the parts table in `ws/src/drone_racing/drone_racing/drone.py`.
 | Thrust-to-weight ratio | 8.5, from a bench test of a 2207 1950KV motor on 6S |
 | Camera | 640 × 480 at 30 Hz, 100° wide, tilted up 10° |
 
-The part masses and the propeller torque are estimates, not measurements of a real drone.
+The part masses and the propeller torque are estimates, not measurements of a real drone. The simulated camera sits 4 cm in
+front of the lens of the 3D model, so that the propellers stay out of the image.
 
 ### Results
 
@@ -136,6 +138,9 @@ Races flown with camera-based gate detection and scored by the referee (24 Decem
 
 The time runs from the first gate to the last. Clearance is the estimated gap between the propeller tips and the gate
 frame.
+
+These runs were flown before the 3D model was added, which moved the motors by about 5 mm. With the 3D model, one run per
+track and position source passed all 42 gates, with a smallest clearance of 0.31 m.
 
 Faster races with GPS, one run each:
 
@@ -306,6 +311,7 @@ nothing is labeled by hand. The random worlds include stacked gates.
 | `dronectl` | launcher for every command |
 | `docker/` | image and container environment |
 | `ws/src/drone_racing/drone_racing/drone.py` | the drone's parts, motors, and PX4 tuning |
+| `sim/meshes/` | 3D model of the drone |
 | `ws/src/drone_racing` | ROS 2 nodes, configuration, launch files, tests |
 | `scripts/` | automated trials, position error, and VIO replay |
 | `training/train.py` | YOLO training |
@@ -316,6 +322,8 @@ nothing is labeled by hand. The random worlds include stacked gates.
 - All code uses ENU coordinates. PX4's NED frame only appears when messages are exchanged with PX4.
 - `sim` writes the Gazebo model to `sim/models/racer5` from `drone.py` and `config/camera.yaml`. Edit those two files, not
   the model.
+- The 3D model is a single mesh. `drone_mesh.py` cuts it into the body and four propellers so that the propellers can spin.
+  The cut positions are measured for this file, so another 3D model needs its own values.
 - OpenVINS officially supports ROS 2 only up to Humble. `docker/Dockerfile` patches it for Jazzy, and also makes it
   publish its position before the drone first moves, because PX4 needs a position to take off.
 - PX4 reads `/model/<name>/odometry_with_covariance` from Gazebo as external vision. The referee's odometry plugin

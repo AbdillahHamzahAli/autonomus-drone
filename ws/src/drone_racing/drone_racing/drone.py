@@ -1,21 +1,25 @@
 """Drone balap 5 inci. Ukuran, massa, dan tenaga drone hanya ditulis di sini.
 
-Dari tabel ini diturunkan model Gazebo, parameter PX4, dan ukuran badan yang dipakai wasit.
-Sumbu: x depan, y kiri, z atas, titik nol di pelat bawah tempat IMU.
+Dari tabel ini diturunkan model Gazebo, parameter PX4, dan ukuran badan yang dipakai wasit. Tampilannya dari
+sim/meshes/racing-fpv-drone.glb. Sumbu: x depan, y kiri, z atas, titik nol setinggi lengan, tempat IMU.
 """
 from dataclasses import dataclass
 import math
 
 import numpy as np
 
+from . import drone_mesh
+
 MODEL = 'racer5'
 GRAVITY = 9.81
 
-ARM = 0.078                # jarak motor dari pusat pada x dan y (jarak diagonal antarmotor 220 mm)
+DIAGONAL = 0.220           # jarak antarmotor
+SCALE = DIAGONAL / 2 / math.hypot(*drone_mesh.MOTOR)       # meter per satuan model 3D
+ARM_X, ARM_Y = (round(float(v), 4) for v in SCALE * drone_mesh.MOTOR)
 PROP_RADIUS = 0.0635       # 5 inci
-PROP_Z = 0.026
 PROP_MASS = 0.0045
-BASE_HEIGHT = 0.026        # tinggi titik nol dari tanah saat drone mendarat
+BASE_HEIGHT = 0.012        # tinggi titik nol dari tanah saat drone mendarat
+PROP_Z = round(SCALE * (drone_mesh.PROP_HEIGHT - drone_mesh.BELLY) - BASE_HEIGHT, 4)
 
 # Uji motor 2207 1950KV + Gemfan 51433 pada 6S: 1359 gf pada 31268 RPM
 MAX_SPEED = 31268 * 2 * math.pi / 60        # rad/s
@@ -24,14 +28,11 @@ IDLE_SPEED = 150.0
 MOMENT_CONSTANT = 0.013                     # torsi / dorong, meter; perkiraan untuk baling-baling 5 inci
 
 # Dari segala arah hadap, termasuk baling-baling
-BODY_HALF_WIDTH = math.hypot(ARM, ARM) + PROP_RADIUS
+BODY_HALF_WIDTH = math.hypot(ARM_X, ARM_Y) + PROP_RADIUS
 BODY_HALF_HEIGHT = 0.12    # termasuk saat miring sekitar 35 derajat
 
 # Urutan motor PX4: kanan depan, kiri belakang, kiri depan, kanan belakang. +1 = berputar ccw
 ROTORS = ((1, -1, 1), (-1, 1, 1), (1, 1, -1), (-1, -1, -1))
-
-CARBON, METAL, BLACK = (0.06, 0.06, 0.07), (0.45, 0.45, 0.5), (0.02, 0.02, 0.02)
-BATTERY, BOARD, PROP = (0.1, 0.12, 0.45), (0.05, 0.25, 0.1), (0.1, 0.7, 0.75)
 
 
 @dataclass(frozen=True)
@@ -40,7 +41,6 @@ class Part:
     size: tuple        # kotak: (x, y, z); silinder tegak: (jari-jari, tinggi)
     pos: tuple
     mass: float        # kg
-    color: tuple
     yaw: float = 0.0
 
     @property
@@ -62,21 +62,20 @@ class Part:
 
 
 def _parts():
+    """Hanya untuk massa dan inersia; letaknya mengikuti model 3D."""
     parts = [
-        Part('plate_bottom', (0.17, 0.040, 0.003), (0.0, 0, 0), 0.032, CARBON),
-        Part('plate_top', (0.15, 0.036, 0.002), (0.0, 0, 0.030), 0.014, CARBON),
-        Part('stack', (0.036, 0.036, 0.018), (-0.030, 0, 0.013), 0.045, BOARD),            # FC, ESC, kabel
-        Part('computer', (0.060, 0.038, 0.020), (0.030, 0, 0.014), 0.120, METAL),          # komputer untuk YOLO
-        Part('battery', (0.076, 0.038, 0.040), (-0.013, 0, 0.051), 0.195, BATTERY),        # 6S 1100 mAh
-        Part('gps', (0.018, 0.018, 0.006), (-0.066, 0, 0.034), 0.010, BLACK),
-        Part('antenna', (0.003, 0.050), (-0.080, 0, 0.050), 0.008, BLACK),
+        Part('plates', (0.150, 0.036, 0.005), (0, 0, 0.012), 0.046),
+        Part('stack', (0.036, 0.036, 0.018), (-0.024, 0, 0.012), 0.053),       # FC, ESC, kabel
+        Part('computer', (0.060, 0.038, 0.020), (0.026, 0, 0.012), 0.120),     # komputer untuk YOLO
+        Part('battery', (0.076, 0.038, 0.030), (-0.010, 0, 0.044), 0.195),     # 6S 1100 mAh
+        Part('gps', (0.018, 0.018, 0.006), (-0.050, 0, 0.028), 0.010),
+        Part('antenna', (0.003, 0.050), (-0.055, 0, 0.050), 0.008),
     ]
     for i, (sx, sy, _) in enumerate(ROTORS):
-        x, y = sx * ARM, sy * ARM
+        x, y = sx * ARM_X, sy * ARM_Y
         parts += [
-            Part(f'arm_{i}', (0.110, 0.013, 0.005), (x / 2, y / 2, 0.0), 0.011, CARBON, math.atan2(y, x)),
-            Part(f'motor_{i}', (0.0145, 0.018), (x, y, 0.0115), 0.034, METAL),
-            Part(f'foot_{i}', (0.005, 0.0235), (x, y, -0.01425), 0.002, BLACK),
+            Part(f'arm_{i}', (0.110, 0.013, 0.005), (x / 2, y / 2, 0.0), 0.011, math.atan2(y, x)),
+            Part(f'motor_{i}', (0.0145, 0.018), (x, y, 0.005), 0.034),
         ]
     return tuple(parts)
 
@@ -104,14 +103,14 @@ def airframe():
 
 
 def whole():
-    props = [(PROP_MASS, (sx * ARM, sy * ARM, PROP_Z), np.zeros((3, 3))) for sx, sy, _ in ROTORS]
+    props = [(PROP_MASS, (sx * ARM_X, sy * ARM_Y, PROP_Z), np.zeros((3, 3))) for sx, sy, _ in ROTORS]
     return combine([airframe(), *props])
 
 
 def px4_params():
     """Parameter PX4 yang bergantung pada fisika drone, dengan airframe x500 bawaan PX4 (4001) sebagai dasar."""
     inertia = whole()[2]
-    torque = len(ROTORS) * MAX_THRUST * np.array([ARM, ARM, MOMENT_CONSTANT])
+    torque = len(ROTORS) * MAX_THRUST * np.array([ARM_Y, ARM_X, MOMENT_CONSTANT])
     # PID bawaan PX4 cocok untuk x500. K mengecilkannya sebanding dengan percepatan sudut per satuan perintah.
     x500 = 4 * 11.3 * np.array([0.174, 0.174, 0.016]) / [0.0217, 0.0217, 0.040]
     gain = x500 / (torque / np.diag(inertia))
@@ -124,7 +123,7 @@ def px4_params():
         'MPC_THR_MIN': 0.02,      # bawaan 0.12 hampir sama dengan gaya melayang drone ini
     }
     for i, (sx, sy, spin) in enumerate(ROTORS):
-        params |= {f'CA_ROTOR{i}_PX': sx * ARM, f'CA_ROTOR{i}_PY': -sy * ARM,
+        params |= {f'CA_ROTOR{i}_PX': sx * ARM_X, f'CA_ROTOR{i}_PY': -sy * ARM_Y,
                    f'CA_ROTOR{i}_KM': spin * MOMENT_CONSTANT,
                    f'SIM_GZ_EC_MIN{i + 1}': int(IDLE_SPEED), f'SIM_GZ_EC_MAX{i + 1}': int(MAX_SPEED)}
     return {f'PX4_PARAM_{k}': str(v if isinstance(v, int) else round(float(v), 5)) for k, v in params.items()}
@@ -142,11 +141,9 @@ def _inertial(mass, com, inertia):
     return f'<inertial>{_pose(com)}<mass>{mass:.5f}</mass><inertia>{terms}</inertia></inertial>'
 
 
-def _visual(part):
-    rgb = ' '.join(map(str, part.color))
-    return f'<visual name="{part.name}">{_pose(part.pos, part.yaw)}<geometry>{part.geometry}</geometry>' \
-           f'<material><ambient>{rgb} 1</ambient><diffuse>{rgb} 1</diffuse>' \
-           f'<specular>0.3 0.3 0.3 1</specular></material></visual>'
+def _visual(name, mesh_uri):
+    return f'<visual name="{name}"><geometry><mesh><uri>{mesh_uri}</uri><submesh><name>{name}</name></submesh></mesh>' \
+           f'</geometry></visual>'
 
 
 def _noise(axes, stddev):
@@ -170,13 +167,11 @@ def _sensors():
 
 def _camera(camera):
     x, y, z = camera['position']
-    size = 0.019
-    housing = Part('housing', (size, size, size), (-size / 2 - 0.002, 0, 0), CAMERA_MASS, BLACK)
+    housing = Part('housing', (0.019, 0.019, 0.019), (0, 0, 0), CAMERA_MASS)
     return f'''
     <link name="camera_link">
       <pose relative_to="base_link">{x} {y} {z} 0 {-camera['pitch_up']} 0</pose>
       {_inertial(CAMERA_MASS, housing.pos, housing.inertia())}
-      {_visual(housing)}
       <sensor name="fpv" type="camera">
         <topic>/camera/image</topic>
         <always_on>1</always_on>
@@ -191,17 +186,13 @@ def _camera(camera):
     <joint name="camera_joint" type="fixed"><parent>base_link</parent><child>camera_link</child></joint>'''
 
 
-def _rotor(i, sx, sy, spin):
-    disc = Part('disc', (PROP_RADIUS, 0.005), (0, 0, 0), PROP_MASS, PROP)
-    blades = ''.join(
-        _visual(Part(f'blade_{k}', (PROP_RADIUS, 0.012, 0.0015),
-                     (PROP_RADIUS / 2 * math.cos(a), PROP_RADIUS / 2 * math.sin(a), 0), 0, PROP, a))
-        for k, a in enumerate(np.arange(3) * 2 * math.pi / 3))
+def _rotor(i, sx, sy, spin, mesh_uri):
+    disc = Part('disc', (PROP_RADIUS, 0.005), (0, 0, 0), PROP_MASS)
     return f'''
     <link name="rotor_{i}">
-      <pose relative_to="base_link">{sx * ARM} {sy * ARM} {PROP_Z} 0 0 0</pose>
+      <pose relative_to="base_link">{sx * ARM_X} {sy * ARM_Y} {PROP_Z} 0 0 0</pose>
       {_inertial(PROP_MASS, disc.pos, disc.inertia())}
-      {blades}
+      {_visual(f'prop_{i}', mesh_uri)}
       <collision name="collision"><geometry>{disc.geometry}</geometry></collision>
     </link>
     <joint name="rotor_{i}_joint" type="revolute">
@@ -226,12 +217,12 @@ def _rotor(i, sx, sy, spin):
     </plugin>'''
 
 
-def model_sdf(camera):
-    """camera = isi config/camera.yaml."""
-    foot = Part('feet', (2 * ARM, 2 * ARM, 0.004), (0, 0, 0.002 - BASE_HEIGHT), 0, BLACK)
-    body = Part('body', (0.17, 0.04, 0.074), (0, 0, 0.035), 0, BLACK)
+def model_sdf(camera, mesh_uri):
+    """camera = isi config/camera.yaml; mesh_uri = hasil potong drone_mesh."""
+    frame = Part('frame', (2 * ARM_X, 2 * ARM_Y, 0.020), (0, 0, 0.010 - BASE_HEIGHT), 0)
+    body = Part('body', (0.13, 0.04, 0.066), (0, 0, 0.033 - BASE_HEIGHT), 0)
     collisions = ''.join(f'<collision name="{p.name}">{_pose(p.pos)}<geometry>{p.geometry}</geometry></collision>'
-                         for p in (foot, body))
+                         for p in (frame, body))
     return f'''<?xml version="1.0" encoding="UTF-8"?>
 <!-- Dibuat oleh drone.py. Jangan diedit langsung. -->
 <sdf version="1.9">
@@ -239,10 +230,10 @@ def model_sdf(camera):
     <link name="base_link">
       <pose>0 0 {BASE_HEIGHT} 0 0 0</pose>
       {_inertial(*airframe())}
-      {''.join(map(_visual, PARTS))}
+      {_visual('body', mesh_uri)}
       {collisions}
       {_sensors()}
-    </link>{_camera(camera)}{''.join(_rotor(i, *r) for i, r in enumerate(ROTORS))}
+    </link>{_camera(camera)}{''.join(_rotor(i, *r, mesh_uri) for i, r in enumerate(ROTORS))}
     <!-- Posisi asli untuk wasit. Tidak dipakai oleh sistem terbang. -->
     <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
       <dimensions>3</dimensions>
@@ -258,10 +249,13 @@ def model_sdf(camera):
 '''
 
 
-def write_model(models_dir, camera):
-    folder = models_dir / MODEL
+def write_model(sim_dir, camera):
+    folder = sim_dir / 'models' / MODEL
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / 'model.sdf').write_text(model_sdf(camera))
+    doc, vertices, faces, images = drone_mesh.read_glb(sim_dir / 'meshes/racing-fpv-drone.glb')
+    meshes = drone_mesh.split(vertices, faces, SCALE, PROP_RADIUS, BASE_HEIGHT, ROTORS)
+    drone_mesh.write_glb(folder / 'drone.glb', doc, meshes, images)
+    (folder / 'model.sdf').write_text(model_sdf(camera, (folder / 'drone.glb').as_uri()))
     (folder / 'model.config').write_text(
         f'<?xml version="1.0"?>\n<model><name>{MODEL}</name><version>1.0</version>'
         f'<sdf version="1.9">model.sdf</sdf><description>Drone balap 5 inci</description></model>\n')

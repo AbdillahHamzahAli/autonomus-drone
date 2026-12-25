@@ -2,5 +2,5 @@
 width: 640
 height: 480
 hfov: 1.74            # rad
-position: [0.10, 0.0, 0.02]   # terhadap base_link (x depan, y kiri, z atas), meter
+position: [0.10, 0.0, 0.012]   # terhadap base_link (x depan, y kiri, z atas), meter; 4 cm di depan lensa model 3D supaya baling-baling tidak terlihat
 pitch_up: 0.1745      # kamera mendongak 10 derajat, supaya gate tetap terlihat saat drone menunduk maju

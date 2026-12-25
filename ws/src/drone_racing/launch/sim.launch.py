@@ -73,7 +73,7 @@ def setup(context):
     make_world = ExecuteProcess(
         cmd=['ros2', 'run', 'drone_racing', 'make_world', str(track_file), str(world)], output='screen')
 
-    drone.write_model(PROJECT / 'sim/models', yaml.safe_load((config / 'camera.yaml').read_text()))
+    drone.write_model(PROJECT / 'sim', yaml.safe_load((config / 'camera.yaml').read_text()))
     # Folder sendiri: parameter yang tersimpan hanya cocok untuk drone ini
     rootfs = Path.home() / f'px4_{drone.MODEL}'
     rootfs.mkdir(exist_ok=True)
