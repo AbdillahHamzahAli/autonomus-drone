@@ -139,16 +139,24 @@ Races flown with camera-based gate detection and scored by the referee (24 Decem
 The time runs from the first gate to the last. Clearance is the estimated gap between the propeller tips and the gate
 frame.
 
-These runs were flown before the 3D model was added, which moved the motors by about 5 mm. With the 3D model, one run per
-track and position source passed all 42 gates, with a smallest clearance of 0.31 m.
+These runs were flown before the 3D model and the faster tilt response were added. With both, one run per track and
+position source passed all 42 gates, with a smallest clearance of 0.35 m.
 
-Faster races with GPS, one run each:
+The highest speed at which the drone passed five races in a row without touching a gate, with `max_accel` set to the same
+number as `speed`:
 
-| Track | `speed` (m/s) | `max_accel` (m/s²) | Gates passed | Time (s) | Smallest clearance |
+| Track | Position source | `speed` (m/s) | Real top speed (m/s) | Median time (s) | Smallest clearance |
 |---|---|---|---|---|---|
-| oval | 7 | 8 | 6/6 | 7.8 | 0.25 m |
-| oval | 9 | 10 | 6/6 | 6.8 | 0.04 m |
-| slalom | 9 | 10 | 7/7 | 9.8 | 0.28 m |
+| oval | GPS | 10 | 7.7 | 7.3 | 0.24 m |
+| oval | camera + IMU | 10 | 9.0 | 7.3 | 0.04 m |
+| slalom | GPS | 11 | 9.9 | 9.0 | 0.25 m |
+| slalom | camera + IMU | 11 | 10.8 | 9.1 | 0.18 m |
+| stacked | GPS | 11 | 8.7 | 14.9 | 0.12 m |
+| stacked | camera + IMU | 11 | 9.0 | 14.3 | 0.11 m |
+
+With GPS, one step faster failed at least once in five races, and 14 m/s failed on every track. Camera and IMU were not
+tested above these speeds. The motors never used more than 20% of their thrust. The limit is how closely the drone follows
+its path: it reaches the requested acceleration about 0.2 s late.
 
 On images from worlds it was not trained on, the detector reaches a corner mAP50 of 0.973 on 240 images of separate
 gates and 0.984 on 120 images that include stacked gates. It takes 11-13 ms per

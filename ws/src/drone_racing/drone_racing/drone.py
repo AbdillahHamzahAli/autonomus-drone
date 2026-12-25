@@ -118,6 +118,7 @@ def px4_params():
         'MC_ROLLRATE_K': gain[0], 'MC_PITCHRATE_K': gain[1],
         'MC_YAWRATE_K': 2.5 * gain[2],     # yaw x500 terlalu lambat untuk menoleh ke gate berikutnya
         'MC_YAW_TQ_CUTOFF': 10.0,          # Hz, bawaan 2
+        'MC_ROLL_P': 10.0, 'MC_PITCH_P': 10.0,     # bawaan 4: badan terlalu lambat miring untuk balapan
         'THR_MDL_FAC': 1.0,       # dorong sebanding kuadrat putaran
         'MPC_THR_HOVER': 1 / THRUST_TO_WEIGHT,
         'MPC_THR_MIN': 0.02,      # bawaan 0.12 hampir sama dengan gaya melayang drone ini
