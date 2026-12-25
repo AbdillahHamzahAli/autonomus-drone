@@ -154,9 +154,9 @@ number as `speed`:
 | stacked | GPS | 11 | 8.7 | 14.9 | 0.12 m |
 | stacked | camera + IMU | 11 | 9.0 | 14.3 | 0.11 m |
 
-With GPS, one step faster failed at least once in five races, and 14 m/s failed on every track. Camera and IMU were not
-tested above these speeds. The motors never used more than 20% of their thrust. The limit is how closely the drone follows
-its path: it reaches the requested acceleration about 0.2 s late.
+One step (1 m/s) faster, at least one of up to five races failed on every track, with GPS as well as with camera and IMU.
+The accelerometer logs of the 30 races in this table show no collisions. The motors never used more than 20% of their
+thrust. The limit is how closely the drone follows its path: it reaches the requested acceleration about 0.2 s late.
 
 On images from worlds it was not trained on, the detector reaches a corner mAP50 of 0.973 on 240 images of separate
 gates and 0.984 on 120 images that include stacked gates. It takes 11-13 ms per
