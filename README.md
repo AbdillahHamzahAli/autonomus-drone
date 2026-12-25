@@ -412,6 +412,7 @@ Project Link: [https://github.com/AbdillahHamzahAli/autonomus-drone](https://git
 ## Acknowledgments
 
 * [PX4-gazebo-models](https://github.com/PX4/PX4-gazebo-models), the source of the simulated sensor noise
+* [Racing FPV Drone](https://mint.gg/free-3d-models/racing-fpv-drone) by Mint, the 3D model of the drone (CC0 1.0)
 * [Skystars Koko 2207 test](https://www.firstquadcopter.com/reviews/skystars-koko-2207-1950kv-review/), the source of the
   motor thrust and speed
 * [Micro XRCE-DDS Agent](https://github.com/eProsima/Micro-XRCE-DDS-Agent), the bridge between PX4 and ROS 2
