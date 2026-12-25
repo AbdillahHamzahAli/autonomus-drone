@@ -77,10 +77,10 @@
 <!-- ABOUT THE PROJECT -->
 ## About The Project
 
-![Left: the drone flying the oval track. Right: its camera with the detected gate corners][demo]
+![Left: the drone flying the oval track, seen from behind. Right: its camera with the detected gate corners][demo]
 
-_A camera-only flight at `speed:=4.0`. Left: observer view, with the flown path drawn on top.
-Right: the drone's camera with the gate corners found by YOLO._
+_A race at `speed:=8.0 max_accel:=8.0` without GPS (`nav:=vio`). Left: the recorded flight replayed with a camera behind the
+drone, and a map of the flown path. Right: the drone's camera with the gate corners found by YOLO._
 
 The drone is **not told where the gates are**. It only knows how many gates a lap has and how large the
 opening is (1.5 m). It takes off, finds the gates with its camera, builds a map of them while flying, and plans a
@@ -434,7 +434,7 @@ Project Link: [https://github.com/AbdillahHamzahAli/autonomus-drone](https://git
 [issues-url]: https://github.com/AbdillahHamzahAli/autonomus-drone/issues
 [license-shield]: https://img.shields.io/github/license/AbdillahHamzahAli/autonomus-drone.svg?style=for-the-badge
 [license-url]: https://github.com/AbdillahHamzahAli/autonomus-drone/blob/main/LICENSE
-[demo]: images/demo.gif
+[demo]: images/demo.webp
 [how-it-works]: images/how-it-works.png
 [drone]: images/drone.png
 [ROS2-shield]: https://img.shields.io/badge/ROS_2_Jazzy-22314E?style=for-the-badge&logo=ros&logoColor=white
